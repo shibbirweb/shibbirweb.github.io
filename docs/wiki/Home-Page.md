@@ -59,6 +59,7 @@ Each `<section>` inside `main.home-sections` is at least one screen tall and has
 
 - **Skill logos load lazily.** They are not inline SVG: each `SkillIcon` is a CSS mask pointing at its file in `public/icons/skills/`, painted with `currentColor`. `SkillIconsRegion` turns the masks on only when the section is about 600px from the screen (`useHasNearedViewport`), so the logos stay out of the page's HTML and start-up. Skill names, headings and summaries are plain text in the static HTML, so search engines see everything.
 
+- **The project description clamp must not stretch.** Cards in one grid row share the tallest card's height. A wrapper `div` around the description takes that extra height, never the clamped `<p>` itself: a `line-clamp` box taller than its 3 lines lets some browsers paint lines 4 and 5 under the ellipsis, on top of the tech tags.
 - Section headings use the shared `SectionHeading` from `src/components/pages/common/`.
 - `AnimatedUnderline` and `DotBackground` exist but are not used on any page right now.
 

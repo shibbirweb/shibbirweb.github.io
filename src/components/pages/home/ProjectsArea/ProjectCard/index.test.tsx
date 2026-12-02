@@ -74,6 +74,16 @@ describe('ProjectCard', () => {
         expect(description).toHaveClass('line-clamp-3');
     });
 
+    it('lets a wrapper, not the clamped description, take up a stretched card height', () => {
+        renderCard();
+
+        // A clamped box taller than its three lines lets some engines paint the
+        // lines past the ellipsis, so only the wrapper may grow.
+        const description = screen.getByText(project.description);
+        expect(description).not.toHaveClass('grow');
+        expect(description.parentElement).toHaveClass('grow');
+    });
+
     it('draws its hue ribbon as decoration hidden from assistive tech', () => {
         renderCard();
 
