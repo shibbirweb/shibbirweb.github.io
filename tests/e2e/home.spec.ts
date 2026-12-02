@@ -304,6 +304,45 @@ test.describe('home page', () => {
         expect(tops[expectedColumns]).toBeGreaterThan(firstRowTop ?? 0);
     });
 
+    test('keeps every project description to three lines when its card is stretched', async ({
+        page,
+    }) => {
+        const cards = page.locator('#work li[data-spotlight-surface]');
+        const firstCard = cards.first();
+
+        await firstCard.scrollIntoViewIfNeeded();
+        // Make the first card much taller than its content, so the grid
+        // stretches the rest of its row the way a card with wrapped links does.
+        await firstCard.evaluate((card: HTMLElement) => {
+            card.style.minHeight = `${card.offsetHeight + 160}px`;
+        });
+
+        const descriptions = await cards.evaluateAll((items) =>
+            items
+                .map((card) =>
+                    card.querySelector<HTMLParagraphElement>('p.line-clamp-3')
+                )
+                .filter(
+                    (paragraph): paragraph is HTMLParagraphElement =>
+                        paragraph !== null && paragraph.offsetParent !== null
+                )
+                .map((paragraph) => ({
+                    text: paragraph.textContent?.slice(0, 30) ?? '',
+                    height: paragraph.getBoundingClientRect().height,
+                    lineHeight: parseFloat(
+                        getComputedStyle(paragraph).lineHeight
+                    ),
+                }))
+        );
+
+        expect(descriptions.length).toBeGreaterThan(0);
+        for (const description of descriptions) {
+            expect(description.height, description.text).toBeLessThanOrEqual(
+                description.lineHeight * 3 + 1
+            );
+        }
+    });
+
     test('tints a project card tech tags and grows its ribbon on card hover', async ({
         page,
     }, testInfo) => {

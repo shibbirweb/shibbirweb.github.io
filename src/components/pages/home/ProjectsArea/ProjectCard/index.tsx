@@ -61,9 +61,14 @@ export default function ProjectCard({
             <h4 className="mt-2 text-base leading-snug font-bold sm:text-lg">
                 {project.name}
             </h4>
-            <p className="text-foreground/70 mt-2 line-clamp-3 grow text-sm leading-relaxed">
-                {project.description}
-            </p>
+            {/* The wrapper takes the leftover height when a grid row stretches
+                the card; growing the clamped paragraph itself would let some
+                engines paint the lines past the clamp below the ellipsis. */}
+            <div className="mt-2 grow">
+                <p className="text-foreground/70 line-clamp-3 text-sm leading-relaxed">
+                    {project.description}
+                </p>
+            </div>
 
             <ProjectTechLine tech={project.tech} />
             <ProjectLinks project={project} />
