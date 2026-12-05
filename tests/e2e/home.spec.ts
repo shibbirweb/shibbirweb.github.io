@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { homeSectionIds } from '@/components/layout/Navbar/contents';
 import { socialLinks } from '@/components/pages/home/HeroArea/contents';
 import {
@@ -37,6 +38,25 @@ const projectGroups = [
         revealRegionId: 'more-hobby-projects',
     },
 ];
+
+/**
+ * The first project description toggle still offering "Read more", pinned by
+ * the description it controls. Its accessible name turns into "Read less"
+ * once it opens, so a locator matching the name would jump to the next card.
+ */
+async function pinFirstReadMoreToggle(scope: Locator) {
+    const firstClosedToggle = scope
+        .getByRole('button', { name: /^Read more of the / })
+        .first();
+    await firstClosedToggle.scrollIntoViewIfNeeded();
+    const descriptionId = await firstClosedToggle.getAttribute('aria-controls');
+    const page = scope.page();
+    return {
+        descriptionId,
+        toggle: page.locator(`button[aria-controls="${descriptionId}"]`),
+        description: page.locator(`[id="${descriptionId}"]`),
+    };
+}
 
 test.describe('home page', () => {
     test.beforeEach(async ({ page }) => {
@@ -347,13 +367,9 @@ test.describe('home page', () => {
         page,
     }) => {
         await waitForHydration(page);
-        const toggle = page
-            .locator('#work')
-            .getByRole('button', { name: /^Read more of the / })
-            .first();
-        await toggle.scrollIntoViewIfNeeded();
-        const descriptionId = await toggle.getAttribute('aria-controls');
-        const description = page.locator(`[id="${descriptionId}"]`);
+        const { toggle, description } = await pinFirstReadMoreToggle(
+            page.locator('#work')
+        );
         const lineCount = () =>
             description.evaluate(
                 (paragraph) =>
@@ -384,31 +400,30 @@ test.describe('home page', () => {
             'needs the three-column grid'
         );
         await waitForHydration(page);
-        const firstRow = page
-            .locator('#work ul.grid')
-            .first()
-            .locator('> li')
-            .filter({ visible: true });
+        const packageGrid = page.locator('#work ul.grid').first();
+        const firstRow = packageGrid.locator('> li').filter({ visible: true });
         const rowHeights = () =>
             firstRow.evaluateAll((cards) =>
                 cards
                     .slice(0, 3)
                     .map((card) => (card as HTMLElement).offsetHeight)
             );
-        const toggle = firstRow
-            .getByRole('button', { name: /^Read more of the / })
-            .first();
-        await toggle.scrollIntoViewIfNeeded();
+        const { toggle, descriptionId } =
+            await pinFirstReadMoreToggle(packageGrid);
         const openedIndex = await firstRow.evaluateAll(
-            (cards, toggleName) =>
+            (cards, controlledId) =>
                 cards.findIndex((card) =>
-                    card
-                        .querySelector('button[aria-expanded]')
-                        ?.getAttribute('aria-label')
-                        ?.startsWith(toggleName)
+                    card.querySelector(
+                        `button[aria-controls="${controlledId}"]`
+                    )
                 ),
-            'Read more of the '
+            descriptionId
         );
+        expect(
+            openedIndex,
+            'a first-row card offers Read more'
+        ).toBeGreaterThanOrEqual(0);
+        expect(openedIndex).toBeLessThan(3);
         const before = await rowHeights();
 
         await toggle.click();
@@ -433,14 +448,10 @@ test.describe('home page', () => {
             'touch devices have no hover, so nothing folds on its own there'
         );
         await waitForHydration(page);
-        const toggle = page
-            .locator('#work')
-            .getByRole('button', { name: /^Read more of the / })
-            .first();
+        const { toggle } = await pinFirstReadMoreToggle(page.locator('#work'));
         const card = page
             .locator('#work li[data-spotlight-surface]')
             .filter({ has: toggle });
-        await toggle.scrollIntoViewIfNeeded();
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
