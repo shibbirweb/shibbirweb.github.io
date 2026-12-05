@@ -1,104 +1,115 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-import ThemeMenu from '@/components/layout/ThemeToggle/ThemeMenu';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import ThemeSwitchButton from '@/components/layout/ThemeToggle/ThemeSwitchButton';
 
-vi.mock('next/navigation', () => ({
-    usePathname: () => '/',
-}));
-
-function getTrigger() {
-    return screen.getByRole('button', { name: 'Theme' });
+function prefersDarkScheme(matches: boolean) {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+            ({
+                matches:
+                    query === '(prefers-color-scheme: dark)' ? matches : false,
+                media: query,
+                onchange: null,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                addListener: () => {},
+                removeListener: () => {},
+                dispatchEvent: () => false,
+            }) as unknown as MediaQueryList
+    );
 }
 
-describe('ThemeMenu', () => {
-    it('starts closed with a menu trigger', () => {
-        render(<ThemeMenu />);
-
-        expect(getTrigger()).toHaveAttribute('aria-haspopup', 'menu');
-        expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+describe('ThemeSwitchButton', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('opens the menu on click', async () => {
+    it('offers to switch to dark when the light theme is showing', () => {
+        render(<ThemeSwitchButton />);
+
+        const button = screen.getByRole('button', {
+            name: 'Switch to dark theme',
+        });
+        expect(button).toHaveAttribute('title', 'Switch to dark theme');
+    });
+
+    it('is a plain button, not a menu trigger', () => {
+        render(<ThemeSwitchButton />);
+
+        const button = screen.getByRole('button');
+        expect(button).not.toHaveAttribute('aria-haspopup');
+        expect(button).not.toHaveAttribute('aria-expanded');
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('switches straight to dark on one click and saves the choice', async () => {
         const user = userEvent.setup();
-        render(<ThemeMenu />);
+        render(<ThemeSwitchButton />);
 
-        await user.click(getTrigger());
-
-        expect(getTrigger()).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByRole('menu', { name: 'Theme' })).toBeInTheDocument();
-    });
-
-    it('lists light and dark as radio items with the OS scheme checked', () => {
-        render(<ThemeMenu />);
-
-        const items = screen.getAllByRole('menuitemradio');
-        expect(items.map((item) => item.textContent)).toEqual([
-            'Light',
-            'Dark',
-        ]);
-        expect(
-            screen.getByRole('menuitemradio', { name: 'Light' })
-        ).toHaveAttribute('aria-checked', 'true');
-    });
-
-    it('applies the chosen theme and closes', async () => {
-        const user = userEvent.setup();
-        render(<ThemeMenu />);
-
-        await user.click(getTrigger());
-        await user.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
+        await user.click(screen.getByRole('button'));
 
         expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
         expect(window.localStorage.getItem('theme')).toBe('dark');
         expect(
-            screen.getByRole('menuitemradio', { name: 'Dark' })
-        ).toHaveAttribute('aria-checked', 'true');
-        expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+            screen.getByRole('button', { name: 'Switch to light theme' })
+        ).toBeInTheDocument();
     });
 
-    it('closes on Escape', async () => {
+    it('switches back to light on a second click', async () => {
         const user = userEvent.setup();
-        render(<ThemeMenu />);
+        render(<ThemeSwitchButton />);
 
-        await user.click(getTrigger());
-        await user.keyboard('{Escape}');
+        await user.click(screen.getByRole('button'));
+        await user.click(screen.getByRole('button'));
 
-        expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+        expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+        expect(window.localStorage.getItem('theme')).toBe('light');
     });
 
-    it('closes on a press outside the menu', async () => {
+    it('follows a dark OS scheme on a first visit', () => {
+        prefersDarkScheme(true);
+        document.documentElement.dataset.theme = 'dark';
+
+        render(<ThemeSwitchButton />);
+
+        expect(
+            screen.getByRole('button', { name: 'Switch to light theme' })
+        ).toBeInTheDocument();
+        expect(window.localStorage.getItem('theme')).toBeNull();
+    });
+
+    it('morphs one icon instead of swapping two', async () => {
         const user = userEvent.setup();
-        render(
-            <>
-                <ThemeMenu />
-                <p>Elsewhere</p>
-            </>
+        render(<ThemeSwitchButton />);
+        const button = screen.getByRole('button');
+
+        expect(button.querySelectorAll('svg')).toHaveLength(1);
+        await user.click(button);
+
+        expect(button.querySelectorAll('svg')).toHaveLength(1);
+        expect(button.querySelector('svg > circle')).toHaveAttribute('r', '9');
+    });
+
+    it('hides its icon from assistive tech', () => {
+        render(<ThemeSwitchButton />);
+
+        expect(screen.getByRole('button').querySelector('svg')).toHaveAttribute(
+            'aria-hidden',
+            'true'
         );
-
-        await user.click(getTrigger());
-        fireEvent.pointerDown(screen.getByText('Elsewhere'));
-
-        expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
     });
 
-    it('stays open on a press inside the menu', async () => {
-        const user = userEvent.setup();
-        render(<ThemeMenu />);
+    it('keeps in step with a theme change made elsewhere', () => {
+        render(<ThemeSwitchButton />);
 
-        await user.click(getTrigger());
-        fireEvent.pointerDown(screen.getByRole('menu'));
+        act(() => {
+            window.localStorage.setItem('theme', 'dark');
+            window.dispatchEvent(new Event('themepreferencechange'));
+        });
 
-        expect(getTrigger()).toHaveAttribute('aria-expanded', 'true');
-    });
-
-    it('toggles closed on a second trigger click', async () => {
-        const user = userEvent.setup();
-        render(<ThemeMenu />);
-
-        await user.click(getTrigger());
-        await user.click(getTrigger());
-
-        expect(getTrigger()).toHaveAttribute('aria-expanded', 'false');
+        expect(
+            screen.getByRole('button', { name: 'Switch to light theme' })
+        ).toBeInTheDocument();
     });
 });

@@ -59,7 +59,7 @@ sequenceDiagram
 | `useScrollY`             | Current scroll position (throttled).                                                                      |
 | `useRecentlyChanged`     | True for a short time after a value flips (for transitions).                                              |
 
-These hooks are reused by the share menu, theme menu, and studio editor.
+These hooks are reused by the share menu and the studio editor.
 
 ## Desktop and mobile
 

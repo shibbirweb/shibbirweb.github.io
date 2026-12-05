@@ -6,16 +6,17 @@
 
 All paths are under `src/components/layout/ThemeToggle/`.
 
-| File                        | What it does                                                   |
-| --------------------------- | -------------------------------------------------------------- |
-| `theme.ts`                  | Core logic: read, save, resolve, apply, and subscribe.         |
-| `ThemeScript.tsx`           | Inline script in `<head>` that applies the theme before paint. |
-| `hooks/useTheme.ts`         | React hook: current theme plus `setTheme`.                     |
-| `hooks/useResolvedTheme.ts` | React hook: just `light` or `dark`.                            |
-| `options.ts`                | The two choices and their icons.                               |
-| `ThemeMenu.tsx`             | Desktop: round button with a dropdown (top right).             |
-| `index.tsx`                 | Mobile: two button toggle inside the menu panel.               |
-| `src/app/globals.css`       | Colour tokens and the `dark` variant.                          |
+| File                                | What it does                                                   |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `theme.ts`                          | Core logic: read, save, resolve, apply, and subscribe.         |
+| `ThemeScript.tsx`                   | Inline script in `<head>` that applies the theme before paint. |
+| `hooks/useTheme.ts`                 | React hook: current theme plus `setTheme`.                     |
+| `hooks/useResolvedTheme.ts`         | React hook: just `light` or `dark`.                            |
+| `options.ts`                        | The two choices and their icons.                               |
+| `ThemeSwitchButton.tsx`             | Desktop: round button (top right) that flips the theme.        |
+| `src/components/icons/sun-moon.tsx` | The one icon that morphs between sun and moon.                 |
+| `index.tsx`                         | Mobile: two button toggle inside the menu panel.               |
+| `src/app/globals.css`               | Colour tokens and the `dark` variant.                          |
 
 ## How it works
 
@@ -56,6 +57,12 @@ flowchart TD
     }
 }
 ```
+
+## The desktop switch
+
+- **One click flips the theme.** There is no menu: `ThemeSwitchButton` calls `setTheme` with the other theme. Its name says what a click will do ("Switch to dark theme").
+- **One icon morphs.** `SunMoon` draws the sun's core and the moon's disc with the same circle. For dark, the circle grows (`r` 4 to 9), a cutter circle slides in from the corner to carve the crescent (a `mask` hides the disc's outline under it, and its own edge is clipped to the disc), and the rays shrink and spin away. The change is a CSS transition on `r`, `cx` and `cy`, so a browser that cannot transition SVG geometry just switches. Reduced motion switches instantly.
+- **Phones** keep the two-button `ThemeToggle` in the menu panel, with the separate sun and moon icons from `options.ts`.
 
 ## Who listens to theme changes
 

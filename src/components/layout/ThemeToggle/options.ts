@@ -9,7 +9,7 @@ export interface ThemeOption {
 }
 
 /** The two theme choices, shared by the segmented ThemeToggle (mobile) and the
- *  round ThemeMenu (desktop). Ordered light -> dark. */
+ *  round ThemeSwitchButton (desktop). Ordered light -> dark. */
 export const themeOptions: ThemeOption[] = [
     { value: 'light', label: 'Light', Icon: Sun },
     { value: 'dark', label: 'Dark', Icon: Moon },
