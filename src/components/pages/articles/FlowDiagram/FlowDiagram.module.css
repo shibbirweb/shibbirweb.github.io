@@ -253,11 +253,6 @@
     @apply bg-transparent;
 }
 
-.canvas :global(.react-flow__attribution) {
-    @apply bg-transparent text-[10px];
-    color: color-mix(in oklab, var(--foreground) 35%, transparent);
-}
-
 /* Nodes */
 
 .handle {

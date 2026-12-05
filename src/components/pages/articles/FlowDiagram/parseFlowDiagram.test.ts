@@ -93,6 +93,35 @@ describe('parseFlowDiagram settings', () => {
         expect(error.message).toContain('packets must be "on" or "off"');
     });
 
+    it('leaves the direction unset when the block does not declare one', () => {
+        const definition = parseFlowDiagram(
+            source('scenario "Only"', 'A --> B')
+        );
+
+        expect(definition.direction).toBeUndefined();
+    });
+
+    it('reads a direction of TB or LR, in any case', () => {
+        expect(
+            parseFlowDiagram(
+                source('direction: TB', 'scenario "Only"', 'A --> B')
+            ).direction
+        ).toBe('TB');
+        expect(
+            parseFlowDiagram(
+                source('direction: lr', 'scenario "Only"', 'A --> B')
+            ).direction
+        ).toBe('LR');
+    });
+
+    it('rejects a direction other than LR or TB', () => {
+        const error = parseError(
+            source('direction: down', 'scenario "Only"', 'A --> B')
+        );
+
+        expect(error.message).toContain('direction must be one of LR, TB');
+    });
+
     it('ignores comment lines and blank lines', () => {
         const definition = parseFlowDiagram(
             source(

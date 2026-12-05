@@ -55,6 +55,14 @@ export interface FlowScenario {
 /** Which of the two renderings a diagram opens on. */
 export type FlowView = 'static' | 'interactive';
 
+/**
+ * Which way the boxes run, in mermaid's own terms: `LR` left to right (the
+ * default), `TB` top to bottom, for a diagram that reads as a stack.
+ */
+export type FlowDirection = 'LR' | 'TB';
+
+export const FLOW_DIRECTIONS: FlowDirection[] = ['LR', 'TB'];
+
 /** A whole `reactflow` block. Nodes and edges are the union across scenarios. */
 export interface FlowDiagramDefinition {
     /** Accessible name for the canvas. */
@@ -72,6 +80,12 @@ export interface FlowDiagramDefinition {
      * assert something untrue.
      */
     showPackets?: boolean;
+    /**
+     * Which way the boxes run, from a `direction:` line. Defaults to `LR`. Both
+     * views follow it: the dagre layout of the interactive canvas and the
+     * generated mermaid of the static one.
+     */
+    direction?: FlowDirection;
     /**
      * Hand-written mermaid declared before any scenario, used as the static view
      * for every scenario that does not supply its own.

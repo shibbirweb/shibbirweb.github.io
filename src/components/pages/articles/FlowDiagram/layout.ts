@@ -1,10 +1,11 @@
 import dagre from '@dagrejs/dagre';
 import type {
+    FlowDirection,
     FlowEdgeSpec,
     FlowNodeSpec,
 } from '@/components/pages/articles/FlowDiagram/types';
 
-// Automatic left-to-right layout, the thing the previous hand-rolled engine could
+// Automatic layout (left to right by default, or top to bottom), the thing the previous hand-rolled engine could
 // not do. Positions are computed once from the *union* of every scenario's hops,
 // never per scenario: a node keeps the same coordinates whichever scenario is
 // showing, so toggling lights a different route instead of rearranging the page.
@@ -63,11 +64,12 @@ export function estimateLabelSize(label: string): NodeSize {
 export function layoutFlow(
     nodes: FlowNodeSpec[],
     edges: FlowEdgeSpec[],
-    sizes: Map<string, NodeSize>
+    sizes: Map<string, NodeSize>,
+    direction: FlowDirection = 'LR'
 ): Map<string, Point> {
     const graph = new dagre.graphlib.Graph();
     graph.setGraph({
-        rankdir: 'LR',
+        rankdir: direction,
         // Generous separation: these diagrams carry labels on their arrows, and a
         // tight rank gap leaves nowhere for that text to sit.
         nodesep: 44,

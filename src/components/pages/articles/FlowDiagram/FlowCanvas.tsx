@@ -142,10 +142,9 @@ function FlowCanvasInner({
                 zoomOnPinch={enableWheel}
                 zoomOnDoubleClick={false}
                 preventScrolling={enableWheel}
-                proOptions={{ hideAttribution: false }}
-                // Out of the bottom-right corner, which the control cluster now
-                // occupies. The attribution stays, it just moves over.
-                attributionPosition="bottom-left"
+                // No "React Flow" label in the corner: the diagram should read as
+                // part of the article, not as an embedded widget.
+                proOptions={{ hideAttribution: true }}
                 fitView
                 fitViewOptions={{ padding: FIT_VIEW_PADDING }}
                 tabIndex={0}

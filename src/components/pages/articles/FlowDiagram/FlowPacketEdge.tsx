@@ -4,6 +4,7 @@ import {
     BaseEdge,
     EdgeLabelRenderer,
     getSmoothStepPath,
+    Position,
     type Edge,
     type EdgeProps,
 } from '@xyflow/react';
@@ -12,7 +13,10 @@ import {
     isReturnHop,
     returnArcPath,
 } from '@/components/pages/articles/FlowDiagram/returnArc';
-import type { FlowTone } from '@/components/pages/articles/FlowDiagram/types';
+import type {
+    FlowDirection,
+    FlowTone,
+} from '@/components/pages/articles/FlowDiagram/types';
 
 /** One full trip along a hop, in seconds. */
 const LOOP_DURATION = 2.6;
@@ -59,11 +63,14 @@ export default function FlowPacketEdge({
     markerEnd,
     data,
 }: EdgeProps<FlowDiagramEdge>) {
-    // A hop running right to left (a webhook coming back) arcs under the boxes
-    // instead of squeezing around them; see returnArc.ts.
+    // A hop running against the flow (a webhook coming back) arcs around the
+    // boxes instead of squeezing between them; see returnArc.ts. A source handle
+    // on the bottom of its box means the diagram runs top to bottom.
+    const direction: FlowDirection =
+        sourcePosition === Position.Bottom ? 'TB' : 'LR';
     const ends = { sourceX, sourceY, targetX, targetY };
-    const [path, labelX, labelY] = isReturnHop(ends)
-        ? returnArcPath(ends)
+    const [path, labelX, labelY] = isReturnHop(ends, direction)
+        ? returnArcPath(ends, direction)
         : getSmoothStepPath({
               ...ends,
               sourcePosition,
