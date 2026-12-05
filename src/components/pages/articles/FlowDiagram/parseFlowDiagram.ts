@@ -1,6 +1,8 @@
 import {
+    FLOW_DIRECTIONS,
     FLOW_TONES,
     type FlowDiagramDefinition,
+    type FlowDirection,
     type FlowEdgeSpec,
     type FlowNodeSpec,
     type FlowScenario,
@@ -14,6 +16,7 @@ import {
 // The grammar, in full:
 //
 //   title: Accessible name for the whole diagram
+//   direction: TB                boxes run top to bottom (LR, the default, is left to right)
 //   # a comment
 //   scenario "VPN on"            opens a scenario; hops below belong to it
 //   Desktop [tunnel is up] {secure}          declares a node
@@ -84,6 +87,7 @@ export function parseFlowDiagram(source: string): FlowDiagramDefinition {
     let defaultView: FlowView | undefined;
     let diagramMermaid: string | undefined;
     let showPackets: boolean | undefined;
+    let direction: FlowDirection | undefined;
     let currentScenario: FlowScenario | null = null;
     let proseTarget: ProseTarget = null;
 
@@ -223,6 +227,23 @@ export function parseFlowDiagram(source: string): FlowDiagramDefinition {
             return;
         }
 
+        if (/^direction\s*:/i.test(line)) {
+            const value = line
+                .replace(/^direction\s*:/i, '')
+                .trim()
+                .toUpperCase();
+            if (!FLOW_DIRECTIONS.includes(value as FlowDirection)) {
+                throw new FlowDiagramParseError(
+                    `direction must be one of ${FLOW_DIRECTIONS.join(', ')}, got "${value}"`,
+                    lineNumber,
+                    rawLine
+                );
+            }
+            direction = value as FlowDirection;
+            proseTarget = null;
+            return;
+        }
+
         const scenarioMatch = line.match(SCENARIO_PATTERN);
         if (scenarioMatch) {
             const label = scenarioMatch[1].trim();
@@ -334,6 +355,7 @@ export function parseFlowDiagram(source: string): FlowDiagramDefinition {
         defaultView,
         mermaid: diagramMermaid,
         showPackets,
+        direction,
         nodes: [...nodes.values()],
         edges: [...edges.values()],
         scenarios,

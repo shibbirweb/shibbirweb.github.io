@@ -173,6 +173,101 @@ flowchart LR
 `,
             },
             {
+                label: 'Flow diagram',
+                note: 'A reactflow fence describes boxes, hops and switchable scenarios. Readers see a static picture and can switch to an interactive canvas with moving packets and step-by-step captions. Add direction: TB to stack the boxes top to bottom (LR, left to right, is the default).',
+                snippet: `\`\`\`reactflow
+title: How a draft reaches readers
+direction: TB
+
+scenario "Publish"
+> The draft is checked, built and shipped.
+
+Draft [the Markdown file]
+> Written in this editor.
+
+Build [pnpm build] {allowed}
+> Renders every page to static HTML.
+
+Readers [the live site] {allowed}
+> See the published article.
+
+Draft --> Build (save and commit)
+> The file is saved and committed.
+
+Build --> Readers (deploy) {allowed}
+> GitHub Pages serves the new build.
+\`\`\``,
+                insert: `\`\`\`reactflow
+title: How a draft reaches readers
+direction: TB
+
+scenario "Publish"
+> The draft is checked, built and shipped.
+
+Draft [the Markdown file]
+> Written in this editor.
+
+Build [pnpm build] {allowed}
+> Renders every page to static HTML.
+
+Readers [the live site] {allowed}
+> See the published article.
+
+Draft --> Build (save and commit)
+> The file is saved and committed.
+
+Build --> Readers (deploy) {allowed}
+> GitHub Pages serves the new build.
+\`\`\`
+`,
+            },
+            {
+                label: 'Line chart',
+                note: 'A chart fence holds a JSON line chart (1 to 4 series of equal length). The browser draws it with a legend and a hover tooltip; the build writes its numbers as a collapsed table for reading modes and no-JS readers.',
+                snippet: `\`\`\`chart
+{
+    "title": "Context sent at each turn",
+    "x": { "label": "Turn of the work", "name": "Turn", "start": 1 },
+    "y": { "label": "Thousands of tokens", "suffix": "k" },
+    "series": [
+        { "name": "Split plan", "values": [17, 21, 25, 17, 21] },
+        { "name": "One long session", "values": [12, 16, 20, 24, 28] }
+    ]
+}
+\`\`\``,
+                insert: `\`\`\`chart
+{
+    "title": "Context sent at each turn",
+    "x": { "label": "Turn of the work", "name": "Turn", "start": 1 },
+    "y": { "label": "Thousands of tokens", "suffix": "k" },
+    "series": [
+        { "name": "Split plan", "values": [17, 21, 25, 17, 21] },
+        { "name": "One long session", "values": [12, 16, 20, 24, 28] }
+    ]
+}
+\`\`\`
+`,
+            },
+            {
+                label: 'Folder tree',
+                note: 'A tree fence lists files and folders by indentation. A trailing / marks a folder, and two spaces then # add a note. Rendered at build time with icons, guide lines and folders that fold.',
+                snippet: `\`\`\`tree
+docs/plan/multi-currency/
+    README.md                   # the rules and the parts
+    part-01-touchpoints.md      # part 1: list every price place
+    results/
+        touchpoints.md          # filled in by the parts
+\`\`\``,
+                insert: `\`\`\`tree
+docs/plan/multi-currency/
+    README.md                   # the rules and the parts
+    part-01-touchpoints.md      # part 1: list every price place
+    results/
+        touchpoints.md          # filled in by the parts
+\`\`\`
+`,
+            },
+            {
                 label: 'Gist embed',
                 note: 'A bare gist URL alone on its own line is fetched and inlined; on failure it degrades to a link.',
                 snippet: 'https://gist.github.com/BobNisco/9372605',

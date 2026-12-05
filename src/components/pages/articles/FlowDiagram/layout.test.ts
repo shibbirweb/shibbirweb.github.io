@@ -62,6 +62,23 @@ describe('layoutFlow', () => {
         expect(c.x).toBeGreaterThan(b.x + ESTIMATED_NODE_SIZE.width);
     });
 
+    it('stacks a chain of hops from top to bottom when the direction is TB', () => {
+        const positions = layoutFlow(
+            nodesNamed('a', 'b', 'c'),
+            [hop('a', 'b'), hop('b', 'c')],
+            new Map(),
+            'TB'
+        );
+
+        const a = positions.get('a')!;
+        const b = positions.get('b')!;
+        const c = positions.get('c')!;
+        expect(b.y).toBeGreaterThan(a.y + ESTIMATED_NODE_SIZE.height);
+        expect(c.y).toBeGreaterThan(b.y + ESTIMATED_NODE_SIZE.height);
+        expect(a.x).toBeCloseTo(b.x);
+        expect(b.x).toBeCloseTo(c.x);
+    });
+
     it('leaves a labelled hop enough room for its text between the boxes', () => {
         const label = 'webhook to localhost, never delivered';
         const positions = layoutFlow(

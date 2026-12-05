@@ -186,6 +186,51 @@ describe('renderMarkdown code fences', () => {
         );
     });
 
+    it('emits a chart fence as a hidden escaped pre.chart followed by its numbers table', async () => {
+        const source = JSON.stringify({
+            title: 'Tokens <per> turn',
+            x: { label: 'Turn', start: 1 },
+            y: { label: 'Tokens', suffix: 'k' },
+            series: [{ name: 'Split plan', values: [17, 21] }],
+        });
+        const { html } = await renderMarkdown(`\`\`\`chart\n${source}\n\`\`\``);
+
+        expect(html.startsWith('<pre class="chart not-prose" hidden>')).toBe(
+            true
+        );
+        expect(html).toContain('Tokens &lt;per&gt; turn');
+        expect(html).toContain('<details class="chart-table">');
+        expect(html).toContain('<tr><th scope="row">2</th><td>21k</td></tr>');
+        expect(html).not.toContain('class="shiki');
+    });
+
+    it('shows a chart fence that does not parse as its visible source, with no table', async () => {
+        const { html } = await renderMarkdown(
+            '```chart\n{ "title": <oops>\n```'
+        );
+
+        expect(html).toBe(
+            '<pre class="chart-error not-prose">{ "title": &lt;oops&gt;</pre>'
+        );
+        expect(html).not.toContain('chart-table');
+    });
+
+    it('renders a tree fence as a file tree on the code-block surface, not as code', async () => {
+        const { html } = await renderMarkdown(
+            '```tree\nplan/\n    README.md  # the rules\n```'
+        );
+
+        expect(html).toContain(
+            '<figure class="code-block file-tree not-prose"'
+        );
+        expect(html).toContain('<span class="code-block__path">plan/</span>');
+        expect(html).toContain(
+            '<span class="file-tree__name">README.md</span><span class="file-tree__note">the rules</span>'
+        );
+        expect(html).not.toContain('class="shiki');
+        expect(html).not.toContain('data-code-copy');
+    });
+
     it('renders no diagram image until server code plugs one in', async () => {
         const source = 'flowchart LR\n    A --> B';
         const image = diagramImageFor('mermaid', source);

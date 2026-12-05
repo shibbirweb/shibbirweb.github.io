@@ -1,0 +1,276 @@
+@reference "tailwindcss";
+
+/* An article line chart. The frame is the diagrams' surface (see
+   MermaidDiagram.module.css), so a chart, a mermaid diagram and a flow diagram read
+   as the same kind of thing. `--background` / `--foreground` come from the @theme
+   inline block in globals.css, which @reference does not pull in, so they are
+   written as var() plus color-mix(). */
+.frame {
+    --bloom-strength: 9%;
+    --pointer-x: 50%;
+    --pointer-y: 50%;
+    --spotlight-radius: 20rem;
+    --spotlight-strength: 2.2%;
+    --spotlight-border-reach: 14rem;
+    --spotlight-border-strength: 50%;
+
+    /* The series palette: the first four categorical slots, in this fixed order,
+       validated against this site's surfaces (#ededed light, #0a0a0a dark) for
+       colour-blind separation and lightness. Light mode's orange and aqua sit
+       under 3:1 against the surface, which is why the legend, end labels and the
+       numbers table always carry the values too. */
+    --chart-series-1: #257de0;
+    --chart-series-2: #f47230;
+    --chart-series-3: #00b894;
+    --chart-series-4: #f2a600;
+
+    @apply relative isolate my-6 rounded-xl border p-3 sm:p-4;
+    background-color: var(--background);
+    border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+/* Signature accent bloom: rests quiet, blooms gently on hover, tinted with the
+   article's cover accent (inherited from the ArticleContent wrapper). */
+.frame::before {
+    @apply pointer-events-none absolute inset-0 z-[-1] rounded-[inherit] opacity-55 content-[''] motion-safe:transition-opacity motion-safe:duration-700 motion-safe:ease-out;
+    background-image: radial-gradient(
+        120% 90% at 50% 0%,
+        color-mix(
+            in oklab,
+            var(--accent-to, var(--color-emerald-500)) var(--bloom-strength),
+            transparent
+        ),
+        color-mix(
+            in oklab,
+            var(--accent-from, var(--color-emerald-500))
+                calc(var(--bloom-strength) * 0.45),
+            transparent
+        ),
+        transparent 72%
+    );
+}
+
+.frame:hover::before {
+    @apply opacity-100;
+}
+
+/* The cursor spotlight, on ::after because ::before holds the bloom. */
+.frame::after {
+    @apply pointer-events-none absolute inset-0 z-[-1] rounded-[inherit] opacity-0 content-[''] motion-safe:transition-opacity motion-safe:duration-500 motion-safe:ease-out;
+    background-image: radial-gradient(
+        circle var(--spotlight-radius) at var(--pointer-x) var(--pointer-y),
+        color-mix(
+            in oklab,
+            var(--accent-to, var(--color-emerald-500)) var(--spotlight-strength),
+            transparent
+        ),
+        transparent
+    );
+}
+
+.frame:hover::after {
+    @apply opacity-100;
+}
+
+.spotlightBorder {
+    @apply opacity-0 motion-safe:transition-opacity motion-safe:duration-500 motion-safe:ease-out;
+    border-color: color-mix(
+        in oklab,
+        var(--accent-to, var(--color-emerald-500))
+            var(--spotlight-border-strength),
+        transparent
+    );
+    -webkit-mask-image: radial-gradient(
+        circle var(--spotlight-border-reach) at var(--pointer-x)
+            var(--pointer-y),
+        #000,
+        rgba(0, 0, 0, 0.35),
+        transparent
+    );
+    mask-image: radial-gradient(
+        circle var(--spotlight-border-reach) at var(--pointer-x)
+            var(--pointer-y),
+        #000,
+        rgba(0, 0, 0, 0.35),
+        transparent
+    );
+}
+
+.frame:hover .spotlightBorder {
+    @apply opacity-100;
+}
+
+/* Dark mode: a stronger bloom, and the same four hues stepped for the dark
+   surface (validated there too, all above 3:1). */
+@media (prefers-color-scheme: dark) {
+    :global(html:not([data-theme])) .frame {
+        --bloom-strength: 16%;
+        --spotlight-strength: 4%;
+        --spotlight-border-strength: 68%;
+        --chart-series-1: #338ced;
+        --chart-series-2: #e76624;
+        --chart-series-3: #00a888;
+        --chart-series-4: #d28e05;
+    }
+}
+:global(html[data-theme='dark']) .frame {
+    --bloom-strength: 16%;
+    --spotlight-strength: 4%;
+    --spotlight-border-strength: 68%;
+    --chart-series-1: #338ced;
+    --chart-series-2: #e76624;
+    --chart-series-3: #00a888;
+    --chart-series-4: #d28e05;
+}
+
+/* Each mark finds its colour from its series number. */
+.frame [data-series='1'] {
+    --series-color: var(--chart-series-1);
+}
+.frame [data-series='2'] {
+    --series-color: var(--chart-series-2);
+}
+.frame [data-series='3'] {
+    --series-color: var(--chart-series-3);
+}
+.frame [data-series='4'] {
+    --series-color: var(--chart-series-4);
+}
+
+/* Holds the chart's height while its code loads. */
+.placeholder {
+    @apply my-6 h-[25rem] rounded-xl border;
+    border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+.title {
+    @apply mb-2 text-sm font-semibold;
+    color: var(--foreground);
+}
+
+/* Legend and tooltip text stay in the text colour; the short stroke beside each
+   name carries the line's identity. */
+.legend {
+    @apply mb-2 flex flex-wrap gap-x-5 gap-y-1 text-xs;
+    color: color-mix(in oklab, var(--foreground) 75%, transparent);
+}
+
+/* Each name is a toggle: a hidden line's name fades and is struck through, and
+   its key goes grey, so the state never rests on colour alone. */
+.legendButton {
+    @apply -mx-1.5 inline-flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-0.5 outline-none focus-visible:ring-2 motion-safe:transition-colors;
+    --tw-ring-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+}
+
+.legendButton:hover {
+    color: var(--foreground);
+    background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.legendButton[aria-pressed='false'] {
+    @apply line-through;
+    color: color-mix(in oklab, var(--foreground) 40%, transparent);
+}
+
+.legendButton[aria-pressed='false'] .lineKey {
+    background-color: color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+
+/* The last line still shown cannot be hidden, so it does not invite a click. */
+.legendButton:disabled {
+    @apply cursor-default;
+}
+
+.legendButton:disabled:hover {
+    @apply bg-transparent;
+}
+
+.lineKey {
+    @apply inline-block h-0.5 w-4 shrink-0 rounded-full;
+    background-color: var(--series-color);
+}
+
+/* touch-action pan-y: a vertical swipe still scrolls the page, a sideways one
+   scrubs the crosshair. */
+.plotArea {
+    @apply relative w-full touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+    --tw-ring-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+    --tw-ring-offset-color: var(--background);
+}
+
+.plotArea svg {
+    @apply block overflow-visible;
+}
+
+.gridLine {
+    stroke: color-mix(in oklab, var(--foreground) 9%, transparent);
+    stroke-width: 1;
+}
+
+.baseline {
+    stroke: color-mix(in oklab, var(--foreground) 30%, transparent);
+    stroke-width: 1;
+}
+
+.tickLabel {
+    @apply text-[11px] tabular-nums;
+    fill: color-mix(in oklab, var(--foreground) 60%, transparent);
+}
+
+.axisTitle {
+    @apply text-[11px];
+    fill: color-mix(in oklab, var(--foreground) 60%, transparent);
+}
+
+.line {
+    @apply fill-none;
+    stroke: var(--series-color);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.endLabel {
+    @apply text-[11px] font-medium tabular-nums;
+    fill: color-mix(in oklab, var(--foreground) 85%, transparent);
+}
+
+.crosshair {
+    stroke: color-mix(in oklab, var(--foreground) 35%, transparent);
+    stroke-width: 1;
+}
+
+/* The 2px surface ring keeps a marker legible where it sits on another line. */
+.marker {
+    fill: var(--series-color);
+    stroke: var(--background);
+    stroke-width: 2;
+}
+
+.tooltip {
+    @apply pointer-events-none absolute top-2 z-10 min-w-[11rem] rounded-lg border px-3 py-2 text-xs shadow-lg;
+    background-color: var(--background);
+    border-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+.tooltipTitle {
+    @apply mb-1.5;
+    color: color-mix(in oklab, var(--foreground) 60%, transparent);
+}
+
+.tooltipRows {
+    @apply flex flex-col gap-1;
+}
+
+.tooltipRow {
+    @apply flex items-center gap-2;
+}
+
+.tooltipValue {
+    @apply font-semibold tabular-nums;
+    color: var(--foreground);
+}
+
+.tooltipName {
+    color: color-mix(in oklab, var(--foreground) 65%, transparent);
+}

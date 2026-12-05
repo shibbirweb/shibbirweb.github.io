@@ -15,11 +15,11 @@ All paths are under `src/components/pages/articles/FlowDiagram/`.
 | `FlowStaticView.tsx`                                                             | Static view: renders mermaid (reuses the mermaid parts).                |
 | `FlowInteractiveView.tsx`                                                        | Lazy loads `FlowCanvas` only when the reader switches.                  |
 | `FlowCanvas.tsx`, `FlowNode.tsx`, `FlowPacketEdge.tsx`                           | The React Flow canvas, nodes, and animated edges.                       |
-| `layout.ts`, `hooks/useFlowNodeLayout.ts`                                        | Auto layout with dagre, left to right.                                  |
+| `layout.ts`, `hooks/useFlowNodeLayout.ts`                                        | Auto layout with dagre, left to right or top to bottom.                 |
 | `hooks/useFlowHighlight.ts`                                                      | Which nodes and edges are active or dimmed.                             |
 | `hooks/useFlowPlayback.ts`, `hooks/useSmilPlayback.ts`, `hooks/useInViewport.ts` | Playback state and when the animation clock runs.                       |
 | `toMermaid.ts`, `captions.ts`                                                    | Mermaid conversion and caption text.                                    |
-| `returnArc.ts`                                                                   | The curved path for a hop that runs back, right to left.                |
+| `returnArc.ts`                                                                   | The curved path for a hop that runs back, against the flow.             |
 
 ## The syntax
 
@@ -27,6 +27,7 @@ All paths are under `src/components/pages/articles/FlowDiagram/`.
 title: How a phone reaches Pi-hole
 packets: on
 default: static
+direction: LR
 
 scenario "Router-wide"
 > Shown as the caption for this scenario.
@@ -51,6 +52,7 @@ mermaid:
 - Tones: `neutral`, `secure`, `blocked`, `allowed`.
 - `> text` adds prose to whatever is right above it.
 - `mermaid:` (optional) gives a hand written mermaid picture for the static view.
+- `direction:` (optional) is `LR` (left to right, the default) or `TB` (top to bottom, for a stack). Both views follow it.
 - At least one `scenario` is needed. Real examples are in articles `02` and `03`.
 
 ## How it works
@@ -78,7 +80,7 @@ flowchart TD
 - **The animation only runs when visible.** `useInViewport` and `useSmilPlayback` pause the SVG clock when the diagram is off screen or in the static view.
 - **Reduced motion.** Playback switches to manual steps, the play button hides, and packets stay still.
 - **Touch.** Inline canvases let a thumb scroll the page (`useBlockTouchPan`). The full view allows touch pan.
-- **Hops that come back.** A hop that runs right to left (like a webhook back to the app) is drawn as a curve under the boxes in the interactive view (`returnArc.ts`) and as a dashed arrow in the static view (`toMermaid.ts`). A hop that ends at a box means it arrived there, so show a failed delivery as a hop to its own `{blocked}` box, never as an arrow into the app.
+- **Hops that come back.** A hop that runs against the flow (like a webhook back to the app) is drawn as a curve under the boxes (or to their right, top to bottom) in the interactive view (`returnArc.ts`) and as a dashed arrow in the static view (`toMermaid.ts`). A hop that ends at a box means it arrived there, so show a failed delivery as a hop to its own `{blocked}` box, never as an arrow into the app.
 - **The first scenario is the default** one readers see, and the one reading modes get a picture of.
 - **Copy** always copies mermaid, not the `reactflow` text.
 - **Reading modes get a picture** of the first scenario. `pnpm build` draws it. See [Reading mode](Reading-Mode.md).

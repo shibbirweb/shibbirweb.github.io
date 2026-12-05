@@ -49,6 +49,8 @@ flowchart LR
 - **Mermaid.** ` ```mermaid ` blocks are left as source for the browser. See [Mermaid diagrams](Mermaid-Diagrams.md).
 - **Diagram pictures.** Before each `mermaid` and `reactflow` block goes a hidden `<img>` of the diagram for reading modes, drawn by `pnpm build`. See [Reading mode](Reading-Mode.md).
 - **Flow diagrams.** ` ```reactflow ` blocks use a custom syntax. See [Flow diagrams](Flow-Diagrams.md).
+- **Charts.** ` ```chart ` blocks hold a JSON line chart; the build writes its numbers as a table. See [Article charts](Article-Charts.md).
+- **Folder trees.** ` ```tree ` blocks are indented lines (`name  # note`, a trailing `/` marks a folder). `src/lib/fileTree.ts` turns them into HTML at build time, on the code-block surface, with icons, guide lines, notes lined up in a column, and folders that fold with `<details>`. No JavaScript. Styles are the `.file-tree` rules in `ArticleContent.module.css`.
 - **Callouts.** House style is `> **Note:**` and `> **Warning:**`. GitHub alerts (`> [!NOTE]`) also work.
 - **Footnotes.** `text[^1]` and `[^1]: note`.
 - **Emoji.** `:rocket:` becomes the real emoji character.

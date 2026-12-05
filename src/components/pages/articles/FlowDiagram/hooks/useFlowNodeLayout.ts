@@ -43,7 +43,8 @@ export function useFlowNodeLayout(
         const positions = layoutFlow(
             definition.nodes,
             definition.edges,
-            new Map()
+            new Map(),
+            definition.direction
         );
         hasMeasuredLayout.current = false;
         setNodes(
@@ -61,6 +62,7 @@ export function useFlowNodeLayout(
                     isSelected: false,
                     isDimmed: false,
                     hasDescription: Boolean(node.description),
+                    direction: definition.direction ?? 'LR',
                 },
             }))
         );
@@ -75,7 +77,12 @@ export function useFlowNodeLayout(
         }
         if (sizes.size === 0) return;
         hasMeasuredLayout.current = true;
-        const positions = layoutFlow(definition.nodes, definition.edges, sizes);
+        const positions = layoutFlow(
+            definition.nodes,
+            definition.edges,
+            sizes,
+            definition.direction
+        );
         setNodes((current) =>
             current.map((node) => ({
                 ...node,
