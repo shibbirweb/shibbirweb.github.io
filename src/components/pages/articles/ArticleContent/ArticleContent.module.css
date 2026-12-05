@@ -264,6 +264,101 @@
     background-color: color-mix(in srgb, #000 22%, transparent);
 }
 
+/* A ```tree block (see src/lib/fileTree.ts): a folder layout on the code-block
+   surface. Folders are <details>, so they fold with no script; guide lines run
+   down each level; a note sits beside its entry and wraps under it when narrow. */
+.content :global(.file-tree__body) {
+    @apply overflow-x-auto px-3 py-3 text-sm sm:px-4;
+}
+
+.content :global(.file-tree__list) {
+    @apply m-0 list-none p-0;
+}
+
+.content :global(.file-tree__list .file-tree__list) {
+    @apply ml-[0.95rem] pl-3;
+    border-left: 1px solid
+        color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+.content :global(.file-tree__item) {
+    @apply m-0 p-0;
+}
+
+.content :global(.file-tree__row) {
+    @apply flex items-start gap-x-2 rounded-md px-1.5 py-1;
+}
+
+.content :global(.file-tree__row:hover) {
+    background-color: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+
+/* The folder row is the <summary>: drop the native marker for our chevron. */
+.content :global(summary.file-tree__row) {
+    @apply list-none;
+}
+.content :global(summary.file-tree__row::-webkit-details-marker) {
+    @apply hidden;
+}
+
+.content :global(.file-tree__chevron) {
+    @apply mt-[0.1875rem] size-3.5 shrink-0 motion-safe:transition-transform;
+    color: color-mix(in oklab, var(--foreground) 45%, transparent);
+}
+.content :global(details[open] > summary .file-tree__chevron) {
+    @apply rotate-90;
+}
+
+.content :global(.file-tree__icon) {
+    @apply mt-0.5 size-4 shrink-0;
+}
+.content :global(.file-tree__icon--folder) {
+    color: var(--accent-to, var(--color-emerald-500));
+}
+.content :global(.file-tree__icon--file) {
+    color: color-mix(in oklab, var(--foreground) 50%, transparent);
+}
+
+/* Beside a folder, a file has no chevron, so it is indented by the chevron's
+   width plus the gap to line its icon up with the folders' icons. */
+.content
+    :global(
+        .file-tree__list--has-folders > .file-tree__item > span.file-tree__row
+    ) {
+    @apply pl-[1.875rem];
+}
+
+/* Name then note; the note wraps under the name (not under the icon) when the
+   row is narrow. */
+.content :global(.file-tree__text) {
+    @apply flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3;
+}
+
+/* Every name in a level is as wide as the longest one (monospace, so ch is
+   exact), which lines the notes up in a column. Never wider than the row,
+   though: on a phone a long name deep in the tree wraps instead of running off
+   the edge. */
+.content :global(.file-tree__name) {
+    @apply font-mono text-[0.8rem] [overflow-wrap:anywhere];
+    min-width: min(calc(var(--file-tree-name-width, 0) * 1ch), 100%);
+    color: var(--foreground);
+}
+
+.content :global(.file-tree__note) {
+    @apply min-w-[12rem] flex-1 text-xs;
+    color: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+
+/* A <details> toggle (a chart's "Show the numbers" table, or one written in raw
+   HTML) is clickable, so its summary says so with the pointer and a hover tint. */
+.content :global(details > summary) {
+    @apply cursor-pointer motion-safe:transition-colors;
+}
+
+.content :global(details > summary:hover) {
+    color: var(--foreground);
+}
+
 /* Embedded GitHub gists. GitHub's gist-embed stylesheet references Primer
    design tokens it does not itself define (they live in GitHub's global CSS).
    Without them the code inherits the page font size (far too large) and loses

@@ -47,6 +47,53 @@ test.describe('article editor studio', () => {
         );
     });
 
+    test('the guide offers flow diagrams, charts and folder trees', async ({
+        page,
+    }) => {
+        await openOnDevServer(page, EDITOR_PATH);
+
+        await page.getByRole('button', { name: 'Guide' }).click();
+
+        const guide = page.locator('[aria-label="Writing guide"]');
+        for (const label of ['Flow diagram', 'Line chart', 'Folder tree']) {
+            await expect(guide.getByText(label, { exact: true })).toBeVisible();
+        }
+        await expect(guide.getByText('direction: TB').first()).toBeVisible();
+    });
+
+    test('the full example previews a top-to-bottom flow, a chart and a folder tree', async ({
+        page,
+    }) => {
+        page.on('dialog', (dialog) => dialog.accept());
+        await openOnDevServer(page, EDITOR_PATH);
+
+        await page.getByRole('button', { name: 'Guide' }).click();
+        await page.getByRole('button', { name: 'Load full example' }).click();
+
+        const chart = page.getByRole('img', {
+            name: /Articles published per month/,
+        });
+        await chart.scrollIntoViewIfNeeded();
+        await expect(chart).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'Last year' })
+        ).toHaveAttribute('aria-pressed', 'true');
+
+        const tree = page.locator('figure.file-tree');
+        await tree.scrollIntoViewIfNeeded();
+        await expect(
+            tree.getByText('01-first-article.md', { exact: true })
+        ).toBeVisible();
+
+        const flow = page
+            .locator(
+                'xpath=//pre[contains(@class, "reactflow") and contains(., "direction: TB")]/following-sibling::*[1]'
+            )
+            .first();
+        await flow.scrollIntoViewIfNeeded();
+        await expect(flow.locator('svg').first()).toBeVisible();
+    });
+
     test('the full preview route renders an article', async ({ page }) => {
         const [article] = sourceArticles();
 

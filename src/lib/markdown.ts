@@ -11,6 +11,10 @@ import { markedEmoji } from 'marked-emoji';
 import { nameToEmoji } from 'gemoji';
 import { spotlightSurfaceAttribute } from '@/components/pages/common/spotlightSurface';
 import { slugifyHeading } from '@/utils/slugifyHeading';
+import { escapeHtml } from '@/utils/escapeHtml';
+import { parseChartSpec } from '@/lib/chartSpec';
+import { renderChartTable } from '@/lib/chartTable';
+import { renderFileTree } from '@/lib/fileTree';
 
 /** A heading in the article body, used to build the table of contents. */
 export interface TocItem {
@@ -20,11 +24,23 @@ export interface TocItem {
     level: number;
 }
 
-function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+/**
+ * A ```chart block: the JSON source in a hidden <pre> for the browser to draw
+ * (see ArticleChart), followed by the numbers as a collapsed table, which is what
+ * readers without JavaScript and browser reading modes get. A block that does not
+ * parse is shown as its source instead, so the mistake is visible in the preview;
+ * the content tests fail the build on it.
+ */
+function renderChartBlock(source: string): string {
+    try {
+        const spec = parseChartSpec(source);
+        return (
+            `<pre class="chart not-prose" hidden>${escapeHtml(source)}</pre>` +
+            renderChartTable(spec)
+        );
+    } catch {
+        return `<pre class="chart-error not-prose">${escapeHtml(source)}</pre>`;
+    }
 }
 
 // A standalone GitHub gist URL on its own line becomes an embedded gist,
@@ -336,6 +352,11 @@ marked.use({
             // interactive diagram (see FlowDiagram); their body is a diagram
             // description, not code.
             if (lang === 'reactflow') return;
+            // And chart blocks, a JSON description the browser draws (see
+            // ArticleChart).
+            if (lang === 'chart') return;
+            // And tree blocks, a folder layout rendered to HTML (see fileTree.ts).
+            if (lang === 'tree') return;
             codeToken.highlighted = await highlightCode(codeToken.text, lang);
         }
         if (token.type === 'gist') {
@@ -367,6 +388,12 @@ marked.use({
                         codeToken.text
                     )}</pre>`
                 );
+            }
+            if (lang === 'chart') {
+                return renderChartBlock(codeToken.text);
+            }
+            if (lang === 'tree') {
+                return renderFileTree(codeToken.text);
             }
             const highlighted =
                 codeToken.highlighted ??
