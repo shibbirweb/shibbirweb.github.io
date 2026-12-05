@@ -1,0 +1,30 @@
+@reference "tailwindcss";
+
+/* "Read more" / "Read less" in the card's own hue so it reads as something to
+   click rather than as more grey description text. The colour is the card's
+   --glow-a (set per card in ProjectCard) mixed with the foreground token, which
+   darkens it on the light theme and lightens it on the dark one, keeping the
+   small text readable on both. A dotted underline in the same hue marks it as
+   interactive and turns solid on hover. Only the color-mix values are raw CSS. */
+.toggle {
+    @apply font-medium underline decoration-dotted decoration-1 underline-offset-4 motion-safe:transition-colors;
+    color: color-mix(
+        in oklab,
+        var(--glow-a, var(--foreground)) 55%,
+        var(--foreground)
+    );
+    text-decoration-color: color-mix(
+        in oklab,
+        var(--glow-a, var(--foreground)) 70%,
+        transparent
+    );
+}
+
+.toggle:hover {
+    @apply decoration-solid;
+    color: color-mix(
+        in oklab,
+        var(--glow-a, var(--foreground)) 35%,
+        var(--foreground)
+    );
+}

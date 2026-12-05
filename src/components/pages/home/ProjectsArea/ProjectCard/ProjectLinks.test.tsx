@@ -41,6 +41,19 @@ describe('ProjectLinks', () => {
         ).toHaveAttribute('href', 'https://www.npmjs.com/package/nibtree');
     });
 
+    it('can put the source code after every extra link', () => {
+        render(
+            <ProjectLinks
+                project={project}
+                codeLinkPosition="last"
+            />
+        );
+
+        expect(
+            screen.getAllByRole('link').map((link) => link.textContent)
+        ).toEqual(['Releases', 'npm', 'Code']);
+    });
+
     it('shows only the code link when the project has no extra links', () => {
         render(<ProjectLinks project={{ ...project, links: undefined }} />);
 

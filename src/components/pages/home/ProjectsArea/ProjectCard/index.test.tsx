@@ -118,6 +118,29 @@ describe('ProjectCard', () => {
         );
     });
 
+    it('leads with the code link unless told to put it last', () => {
+        const { unmount } = renderCard();
+        expect(
+            screen.getAllByRole('link').map((link) => link.textContent)
+        ).toEqual(['Code', 'Marketplace']);
+        unmount();
+
+        render(
+            <ul>
+                <ProjectCard
+                    project={project}
+                    index={0}
+                    number={1}
+                    codeLinkPosition="last"
+                />
+            </ul>
+        );
+
+        expect(
+            screen.getAllByRole('link').map((link) => link.textContent)
+        ).toEqual(['Marketplace', 'Code']);
+    });
+
     it('shows only the code link when there are no extra links', () => {
         renderCard({ ...project, links: undefined });
 

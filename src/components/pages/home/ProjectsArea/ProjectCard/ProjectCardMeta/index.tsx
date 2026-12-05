@@ -1,9 +1,10 @@
 import { monoTextClassName } from '@/components/pages/common/monoText';
+import styles from '@/components/pages/home/ProjectsArea/ProjectCard/ProjectCardMeta/ProjectCardMeta.module.css';
 import { cn } from '@/utils/cn';
 
 /**
  * The tile's mono header line: its number within its own project group
- * (zero-padded, decorative) and its category.
+ * (zero-padded, decorative) and its category, tinted with the card's hue.
  */
 export default function ProjectCardMeta({
     number,
@@ -31,7 +32,7 @@ export default function ProjectCardMeta({
             >
                 /
             </span>
-            <span>{category}</span>
+            <span className={styles.category}>{category}</span>
         </p>
     );
 }

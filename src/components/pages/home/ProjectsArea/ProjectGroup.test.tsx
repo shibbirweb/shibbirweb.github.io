@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import ProjectGroup from '@/components/pages/home/ProjectsArea/ProjectGroup';
-import type { Project } from '@/components/pages/home/ProjectsArea/contents';
+import type {
+    CodeLinkPosition,
+    Project,
+} from '@/components/pages/home/ProjectsArea/contents';
 
 function makeProject(name: string): Project {
     return {
@@ -11,12 +14,22 @@ function makeProject(name: string): Project {
         description: `${name} description.`,
         tech: ['TypeScript'],
         repoURL: `https://github.com/shibbirweb/${name.toLowerCase()}`,
+        links: [
+            {
+                url: `https://example.com/${name.toLowerCase()}`,
+                label: 'Website',
+            },
+        ],
     };
 }
 
 const projects = ['Alpha', 'Bravo', 'Charlie'].map(makeProject);
 
-function renderGroup(collapsedCount: number, indexOffset?: number) {
+function renderGroup(
+    collapsedCount: number,
+    indexOffset?: number,
+    codeLinkPosition?: CodeLinkPosition
+) {
     render(
         <ProjectGroup
             title="Hobby Projects"
@@ -24,7 +37,15 @@ function renderGroup(collapsedCount: number, indexOffset?: number) {
             collapsedCount={collapsedCount}
             revealRegionId="more-hobby-projects"
             indexOffset={indexOffset}
+            codeLinkPosition={codeLinkPosition}
         />
+    );
+}
+
+function linkLabelsOf(name: string) {
+    const card = getCardHeading(name).closest('li');
+    return [...(card?.querySelectorAll('a') ?? [])].map(
+        (link) => link.textContent
     );
 }
 
@@ -105,6 +126,20 @@ describe('ProjectGroup', () => {
         expect(numberOf('Alpha')).toBe('01');
         expect(numberOf('Bravo')).toBe('02');
         expect(numberOf('Charlie')).toBe('03');
+    });
+
+    it('leads every card with its code link by default', () => {
+        renderGroup(2);
+
+        expect(linkLabelsOf('Alpha')).toEqual(['Code', 'Website']);
+        expect(linkLabelsOf('Charlie')).toEqual(['Code', 'Website']);
+    });
+
+    it('puts the code link last on every card, behind Show more too, when asked', () => {
+        renderGroup(2, 0, 'last');
+
+        expect(linkLabelsOf('Alpha')).toEqual(['Website', 'Code']);
+        expect(linkLabelsOf('Charlie')).toEqual(['Website', 'Code']);
     });
 
     it('leaves the toggle out when every card fits', () => {

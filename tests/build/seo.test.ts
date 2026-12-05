@@ -162,6 +162,44 @@ describe('home page projects', () => {
         }
     });
 
+    it('leads package cards with their code link and ends hobby cards with it', () => {
+        const document = loadPage('index.html');
+        const cards = [
+            ...(document
+                .getElementById('work')
+                ?.querySelectorAll('li[data-spotlight-surface]') ?? []),
+        ];
+        const linkLabels = (card: Element) =>
+            [...card.querySelectorAll('a')].map((link) =>
+                link.textContent?.trim()
+            );
+        const packageCards = cards.slice(0, packageProjects.length);
+        const hobbyCards = cards.slice(packageProjects.length);
+
+        expect(hobbyCards).toHaveLength(hobbyProjects.length);
+        for (const card of packageCards) {
+            expect(linkLabels(card)[0]).toBe('Code');
+        }
+        for (const card of hobbyCards) {
+            expect(linkLabels(card).at(-1)).toBe('Code');
+        }
+    });
+
+    it('ships the descriptions clamped, leaving "Read more" to the browser', () => {
+        const document = loadPage('index.html');
+        const work = document.getElementById('work');
+        const clampedDescriptions =
+            work?.querySelectorAll(
+                'li[data-spotlight-surface] p.line-clamp-3'
+            ) ?? [];
+
+        expect(clampedDescriptions).toHaveLength(
+            packageProjects.length + hobbyProjects.length
+        );
+        // The toggle only renders once a browser has measured an overflow.
+        expect(work?.textContent).not.toContain('Read more');
+    });
+
     it('ships every card with a labelled tech stack list in order', () => {
         const document = loadPage('index.html');
         const cards =

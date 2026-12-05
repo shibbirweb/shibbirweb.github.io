@@ -35,6 +35,7 @@ export default function ProjectsArea() {
                     collapsedCount={collapsedHobbyProjectCount}
                     revealRegionId="more-hobby-projects"
                     indexOffset={packageProjects.length}
+                    codeLinkPosition="last"
                 />
 
                 <ResumeBridge />
