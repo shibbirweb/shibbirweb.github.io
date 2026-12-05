@@ -19,12 +19,14 @@ describe('Navbar', () => {
         mockedUsePathname.mockReturnValue('/uses');
     });
 
-    it('renders a desktop and a mobile Primary nav plus the theme menu', () => {
+    it('renders a desktop and a mobile Primary nav plus the theme switch', () => {
         render(<Navbar />);
 
         expect(getPrimaryNavs()).toHaveLength(2);
         expect(
-            screen.getByRole('button', { name: 'Theme' })
+            screen.getByRole('button', {
+                name: /^Switch to (dark|light) theme$/,
+            })
         ).toBeInTheDocument();
     });
 

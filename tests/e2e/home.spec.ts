@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { homeSectionIds } from '@/components/layout/Navbar/contents';
 import { socialLinks } from '@/components/pages/home/HeroArea/contents';
 import {
@@ -37,6 +38,25 @@ const projectGroups = [
         revealRegionId: 'more-hobby-projects',
     },
 ];
+
+/**
+ * The first project description toggle still offering "Read more", pinned by
+ * the description it controls. Its accessible name turns into "Read less"
+ * once it opens, so a locator matching the name would jump to the next card.
+ */
+async function pinFirstReadMoreToggle(scope: Locator) {
+    const firstClosedToggle = scope
+        .getByRole('button', { name: /^Read more of the / })
+        .first();
+    await firstClosedToggle.scrollIntoViewIfNeeded();
+    const descriptionId = await firstClosedToggle.getAttribute('aria-controls');
+    const page = scope.page();
+    return {
+        descriptionId,
+        toggle: page.locator(`button[aria-controls="${descriptionId}"]`),
+        description: page.locator(`[id="${descriptionId}"]`),
+    };
+}
 
 test.describe('home page', () => {
     test.beforeEach(async ({ page }) => {
@@ -341,6 +361,114 @@ test.describe('home page', () => {
                 description.lineHeight * 3 + 1
             );
         }
+    });
+
+    test('reveals a whole project description with "Read more" and folds it back', async ({
+        page,
+    }) => {
+        await waitForHydration(page);
+        const { toggle, description } = await pinFirstReadMoreToggle(
+            page.locator('#work')
+        );
+        const lineCount = () =>
+            description.evaluate(
+                (paragraph) =>
+                    paragraph.getBoundingClientRect().height /
+                    parseFloat(getComputedStyle(paragraph).lineHeight)
+            );
+
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(await lineCount()).toBeLessThanOrEqual(3.05);
+        await toggle.click();
+
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(toggle).toHaveText(/^Read less/);
+        await expect.poll(lineCount).toBeGreaterThan(3.05);
+
+        await toggle.click();
+
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle).toHaveText(/^Read more/);
+        await expect.poll(lineCount).toBeLessThanOrEqual(3.05);
+    });
+
+    test('grows only the opened project card, not the rest of its row', async ({
+        page,
+    }, testInfo) => {
+        test.skip(
+            testInfo.project.name !== 'desktop',
+            'needs the three-column grid'
+        );
+        await waitForHydration(page);
+        const packageGrid = page.locator('#work ul.grid').first();
+        const firstRow = packageGrid.locator('> li').filter({ visible: true });
+        const rowHeights = () =>
+            firstRow.evaluateAll((cards) =>
+                cards
+                    .slice(0, 3)
+                    .map((card) => (card as HTMLElement).offsetHeight)
+            );
+        const { toggle, descriptionId } =
+            await pinFirstReadMoreToggle(packageGrid);
+        const openedIndex = await firstRow.evaluateAll(
+            (cards, controlledId) =>
+                cards.findIndex((card) =>
+                    card.querySelector(
+                        `button[aria-controls="${controlledId}"]`
+                    )
+                ),
+            descriptionId
+        );
+        expect(
+            openedIndex,
+            'a first-row card offers Read more'
+        ).toBeGreaterThanOrEqual(0);
+        expect(openedIndex).toBeLessThan(3);
+        const before = await rowHeights();
+
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+        await expect
+            .poll(async () => (await rowHeights())[openedIndex])
+            .toBeGreaterThan(before[openedIndex]);
+        const after = await rowHeights();
+        after.forEach((height, index) => {
+            if (index !== openedIndex) {
+                expect(height, `card ${index + 1}`).toBe(before[index]);
+            }
+        });
+    });
+
+    test('folds an opened description two seconds after the mouse leaves its card', async ({
+        page,
+    }, testInfo) => {
+        test.skip(
+            testInfo.project.name === 'mobile',
+            'touch devices have no hover, so nothing folds on its own there'
+        );
+        await waitForHydration(page);
+        const { toggle } = await pinFirstReadMoreToggle(page.locator('#work'));
+        const card = page
+            .locator('#work li[data-spotlight-surface]')
+            .filter({ has: toggle });
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+        // Leaving and coming back within two seconds keeps it open.
+        await page.mouse.move(1, 1);
+        await page.waitForTimeout(1_000);
+        await card.hover();
+        await page.waitForTimeout(1_500);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+        // Leaving for good folds it after the delay and the closing glide.
+        await page.mouse.move(1, 1);
+        await page.waitForTimeout(1_000);
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false', {
+            timeout: 4_000,
+        });
     });
 
     test('tints a project card tech tags and grows its ribbon on card hover', async ({

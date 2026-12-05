@@ -13,6 +13,9 @@ export type ProjectExternalLink = {
     label: string;
 };
 
+/** Where a card's footer puts its source code link among its other links. */
+export type CodeLinkPosition = 'first' | 'last';
+
 export type Project = {
     name: string;
     category: string;
@@ -52,6 +55,24 @@ export const packageProjects: Project[] = [
             {
                 url: 'https://github.com/shibbirweb/mcp-db-read-only/wiki',
                 label: 'Docs',
+            },
+        ],
+    },
+    {
+        name: 'Split Plan',
+        category: 'AI Agent Skill',
+        description:
+            'An Agent Skill for Claude Code, Codex, Cursor, Copilot, Gemini CLI and OpenCode that plans a task too big for one session as a README plus short part files, runs each part in a fresh session that writes its results and a handoff back to the plan, and can chain every part automatically as an advisor.',
+        tech: ['Agent Skills', 'Claude Code', 'JavaScript', 'Node.js'],
+        repoURL: 'https://github.com/shibbirweb/split-plan-skill',
+        links: [
+            {
+                url: 'https://www.npmjs.com/package/@shibbirweb/split-plan-skill',
+                label: 'npm',
+            },
+            {
+                url: 'https://github.com/shibbirweb/split-plan-skill#install',
+                label: 'Install',
             },
         ],
     },
@@ -144,6 +165,28 @@ export const packageProjects: Project[] = [
 // Hobby projects: public repos built for fun, learning, or practice. Mostly
 // source only; `links` is for the few that also ship releases or docs.
 export const hobbyProjects: Project[] = [
+    {
+        name: 'DBTableSketch',
+        category: 'Database Diagram Tool',
+        description:
+            'An open source, self-hostable database diagram tool, in early development: design a schema by drawing tables and relationships on a canvas or by writing DBML, with both kept in sync, on a Rust core compiled to WebAssembly and a Svelte 5 app that runs in the browser or on your own server.',
+        tech: ['Rust', 'WebAssembly', 'Svelte', 'TypeScript', 'DBML'],
+        repoURL: 'https://github.com/shibbirweb/dbtablesketch',
+        links: [
+            {
+                url: 'https://shibbir.me/dbtablesketch/',
+                label: 'Website',
+            },
+            {
+                url: 'https://shibbir.me/dbtablesketch/app/',
+                label: 'App',
+            },
+            {
+                url: 'https://shibbir.me/dbtablesketch/docs/',
+                label: 'Docs',
+            },
+        ],
+    },
     {
         name: 'SendMock',
         category: 'Local Mock Server',
@@ -275,13 +318,5 @@ export const hobbyProjects: Project[] = [
             'WordPress',
         ],
         repoURL: 'https://github.com/shibbirweb/dns-manager',
-    },
-    {
-        name: 'Nginx Load Balancer',
-        category: 'DevOps / Infrastructure',
-        description:
-            'An nginx-based load-balancing setup exploring traffic distribution across multiple upstream application instances.',
-        tech: ['Nginx', 'JavaScript', 'Docker'],
-        repoURL: 'https://github.com/shibbirweb/p-nginx-load-balancer',
     },
 ];
