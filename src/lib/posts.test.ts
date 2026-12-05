@@ -25,6 +25,7 @@ const REAL_SLUGS = [
     'using-pi-hole-without-pinning-my-whole-network-to-one-dns-server',
     'debugging-mailgun-webhooks-locally-with-sendmock',
     'debugging-twilio-sms-webhooks-locally-with-sendmock',
+    'how-i-reduced-my-ai-coding-usage-by-splitting-big-tasks',
 ];
 
 /** The two-part "Local Webhooks with SendMock" series, in reading order. */

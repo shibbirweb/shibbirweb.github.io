@@ -62,6 +62,50 @@ flowchart LR
     Preview --> Save
 \`\`\`
 
+\`\`\`reactflow
+title: How a draft reaches readers
+direction: TB
+
+scenario "Publish"
+> The draft is checked, built and shipped.
+
+Draft [the Markdown file]
+> Written in this editor.
+
+Build [pnpm build] {allowed}
+> Renders every page to static HTML.
+
+Readers [the live site] {allowed}
+> See the published article.
+
+Draft --> Build (save and commit)
+> The file is saved and committed.
+
+Build --> Readers (deploy) {allowed}
+> GitHub Pages serves the new build.
+\`\`\`
+
+\`\`\`chart
+{
+    "title": "Articles published per month",
+    "x": { "label": "Month of the year", "name": "Month", "start": 1 },
+    "y": { "label": "Articles" },
+    "series": [
+        { "name": "This year", "values": [1, 2, 2, 3, 2, 4] },
+        { "name": "Last year", "values": [0, 1, 1, 1, 2, 1] }
+    ]
+}
+\`\`\`
+
+\`\`\`tree
+content/articles/
+    01-first-article.md     # one Markdown file per article
+    02-second-article.md
+public/
+    images/
+        articles/           # covers and inline images
+\`\`\`
+
 https://gist.github.com/BobNisco/9372605
 
 ![Cache-aside read path used as a sample article image.](/images/articles/inline/redis-cache-aside.svg)

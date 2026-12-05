@@ -5,6 +5,7 @@ import CodeBlockCopy from '@/components/pages/articles/CodeBlock';
 import ImageLightbox from '@/components/pages/articles/ImageLightbox';
 import MermaidRenderer from '@/components/pages/articles/MermaidRenderer';
 import FlowDiagrams from '@/components/pages/articles/FlowDiagram';
+import ArticleCharts from '@/components/pages/articles/ArticleChart';
 import TocList from '@/components/pages/articles/TableOfContents/TocList';
 import { useMarkdownPreview } from '@/components/pages/article-editor/ArticleEditor/hooks/useMarkdownPreview';
 
@@ -27,7 +28,8 @@ export default function EditorPreview({ body }: { body: string }) {
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8">
                 <div className="bg-foreground/5 text-foreground/70 mt-5 rounded-lg px-3 py-2 text-xs">
                     Live render of the body through the production Markdown,
-                    Shiki, gist, Mermaid, and article component pipeline.
+                    Shiki, gist, Mermaid, flow diagram, chart, folder tree, and
+                    article component pipeline.
                 </div>
                 {toc.length > 0 && (
                     <nav
@@ -47,6 +49,7 @@ export default function EditorPreview({ body }: { body: string }) {
                     <ArticleContent html={html} />
                     <MermaidRenderer key={`mermaid-${renderKey}`} />
                     <FlowDiagrams key={`flow-${renderKey}`} />
+                    <ArticleCharts key={`chart-${renderKey}`} />
                     <CodeBlockCopy key={`code-${renderKey}`} />
                     <ImageLightbox key={`lightbox-${renderKey}`} />
                 </article>

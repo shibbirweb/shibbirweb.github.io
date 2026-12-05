@@ -22,6 +22,18 @@ describe('toMermaid', () => {
         expect(mermaidLines('Phone --> Router')[0]).toBe('flowchart LR');
     });
 
+    it('opens with a top-to-bottom header when the diagram runs TB', () => {
+        const definition = parse(
+            'direction: TB',
+            'scenario "Only"',
+            'Phone --> Router'
+        );
+
+        expect(
+            toMermaid(definition, definition.scenarios[0]).split('\n')[0]
+        ).toBe('flowchart TB');
+    });
+
     it('declares every routed node as a quoted box, then every hop', () => {
         expect(mermaidLines('Phone --> Router')).toEqual([
             'flowchart LR',

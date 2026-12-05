@@ -2,7 +2,10 @@
 
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import styles from '@/components/pages/articles/FlowDiagram/FlowDiagram.module.css';
-import type { FlowTone } from '@/components/pages/articles/FlowDiagram/types';
+import type {
+    FlowDirection,
+    FlowTone,
+} from '@/components/pages/articles/FlowDiagram/types';
 
 export interface FlowNodeData extends Record<string, unknown> {
     label: string;
@@ -11,6 +14,8 @@ export interface FlowNodeData extends Record<string, unknown> {
     isSelected: boolean;
     isDimmed: boolean;
     hasDescription: boolean;
+    /** Which way the diagram runs, so hops enter and leave on the matching sides. */
+    direction: FlowDirection;
 }
 
 export type FlowDiagramNode = Node<FlowNodeData, 'flowNode'>;
@@ -24,7 +29,16 @@ export type FlowDiagramNode = Node<FlowNodeData, 'flowNode'>;
  * rendered invisible (see the module) because nothing here is user-connectable.
  */
 export default function FlowNode({ data }: NodeProps<FlowDiagramNode>) {
-    const { label, detail, tone, isSelected, isDimmed, hasDescription } = data;
+    const {
+        label,
+        detail,
+        tone,
+        isSelected,
+        isDimmed,
+        hasDescription,
+        direction,
+    } = data;
+    const isTopToBottom = direction === 'TB';
 
     return (
         <div
@@ -36,7 +50,7 @@ export default function FlowNode({ data }: NodeProps<FlowDiagramNode>) {
         >
             <Handle
                 type="target"
-                position={Position.Left}
+                position={isTopToBottom ? Position.Top : Position.Left}
                 className={styles.handle}
                 isConnectable={false}
             />
@@ -44,7 +58,7 @@ export default function FlowNode({ data }: NodeProps<FlowDiagramNode>) {
             {detail && <span className={styles.nodeDetail}>{detail}</span>}
             <Handle
                 type="source"
-                position={Position.Right}
+                position={isTopToBottom ? Position.Bottom : Position.Right}
                 className={styles.handle}
                 isConnectable={false}
             />

@@ -66,7 +66,7 @@ export function toMermaid(
         routedNodeIds.has(node.id)
     );
 
-    const lines: string[] = ['flowchart LR'];
+    const lines: string[] = [`flowchart ${definition.direction ?? 'LR'}`];
 
     for (const node of routedNodes) {
         const text = node.detail

@@ -16,6 +16,7 @@ import TechStack from '@/components/pages/articles/TechStack';
 import WhatYoullLearn from '@/components/pages/articles/WhatYoullLearn';
 import MermaidRenderer from '@/components/pages/articles/MermaidRenderer';
 import FlowDiagrams from '@/components/pages/articles/FlowDiagram';
+import ArticleCharts from '@/components/pages/articles/ArticleChart';
 import CodeBlockCopy from '@/components/pages/articles/CodeBlock';
 import Comments from '@/components/pages/articles/Comments';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -126,6 +127,7 @@ export default function ArticleView({
 
                         <MermaidRenderer />
                         <FlowDiagrams />
+                        <ArticleCharts />
                         <CodeBlockCopy />
                         <ImageLightbox />
 

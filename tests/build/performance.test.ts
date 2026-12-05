@@ -20,10 +20,12 @@ const HTML_BUDGET_KB = { 'index.html': 130, default: 80 };
 const MAX_PRELOADED_FONTS = 4;
 
 // Heavy libraries that must stay lazily loaded: they are only fetched when a
-// diagram is on screen (mermaid) or a reader opens the interactive flow view.
+// diagram is on screen (mermaid), a reader opens the interactive flow view, or a
+// page has a ```chart block (the line chart; its marker is its plot's label).
 const LAZY_LIBRARY_MARKERS = {
     mermaid: 'sequenceDiagram',
     'React Flow': 'react-flow__pane',
+    'line chart': 'arrow keys to read the values at each',
 };
 
 const pages = listHtmlPages().filter(
@@ -66,7 +68,7 @@ describe('performance budgets', () => {
     });
 
     it.each(pages)(
-        '%s does not load mermaid or React Flow up front',
+        '%s does not load mermaid, React Flow or the line chart up front',
         (page) => {
             const initialCode = initialScriptUrls(page)
                 .map((url) => readAssetByUrl(url).toString('utf8'))
@@ -83,7 +85,7 @@ describe('performance budgets', () => {
         }
     );
 
-    it('still ships mermaid and React Flow as separate lazy chunks', () => {
+    it('still ships mermaid, React Flow and the line chart as separate lazy chunks', () => {
         const chunks = listOutFiles('_next/static/chunks')
             .filter((file) => file.endsWith('.js'))
             .map((file) => readOutBuffer(file).toString('utf8'));
