@@ -51,15 +51,19 @@ describe('useTerminalSession', () => {
         act(() => result.current.run('help'));
         const entry = result.current.entries[1];
 
-        const widest = (columns: number) =>
+        // Tables are laid out to the width; plain lines (help's footer) are
+        // left for the browser to wrap between words.
+        const widestTable = (columns: number) =>
             Math.max(
                 ...entry
                     .layoutLines(columns)
-                    .map((line) => lineText(line).length)
+                    .map(lineText)
+                    .filter((text) => /^[┌│├└]/.test(text))
+                    .map((text) => text.length)
             );
 
-        expect(widest(40)).toBeLessThanOrEqual(40);
-        expect(widest(100)).toBeGreaterThan(40);
+        expect(widestTable(40)).toBeLessThanOrEqual(40);
+        expect(widestTable(100)).toBeGreaterThan(40);
     });
 
     it('navigates for goto, holding the section sync for hash links', () => {

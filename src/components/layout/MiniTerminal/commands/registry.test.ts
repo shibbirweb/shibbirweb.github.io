@@ -62,7 +62,7 @@ describe('terminal command registry', () => {
 
     it('runs commands whatever their case', () => {
         expect(linesText(runCommandLine('HELP', context).lines)).toContain(
-            'Available commands'
+            'COMMAND'
         );
     });
 
