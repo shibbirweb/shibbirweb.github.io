@@ -1,6 +1,6 @@
 import MoreProjects from '@/components/pages/home/ProjectsArea/MoreProjects';
 import ProjectGrid from '@/components/pages/home/ProjectsArea/ProjectGrid';
-import ProjectGroupHeading from '@/components/pages/home/ProjectsArea/ProjectGroupHeading';
+import IndexGroupHeading from '@/components/pages/common/IndexGroupHeading';
 import type {
     CodeLinkPosition,
     Project,
@@ -34,7 +34,7 @@ export default function ProjectGroup({
 
     return (
         <div className="mt-10 space-y-4">
-            <ProjectGroupHeading
+            <IndexGroupHeading
                 title={title}
                 count={projects.length}
             />

@@ -4,22 +4,22 @@ interface GearListProps {
 
 /**
  * Named gear with a short note on why it earns a spot, rendered inside a /uses
- * card. Each item hangs off a slim accent rule (the card's --card-accent) so the
- * list picks up the card's colour without competing with the glow.
+ * card. Each item hangs off a slim rule in the card's own hue (--glow-a, set by
+ * IndexCard), echoing the card's ribbon.
  */
 export default function GearList({ gear }: GearListProps) {
     return (
-        <ul className="flex flex-col gap-5">
+        <ul className="flex flex-col gap-4">
             {gear.map((item) => (
                 <li
                     key={item.name}
-                    className="border-l-2 pl-4"
+                    className="border-l-2 pl-3.5"
                     style={{
                         borderColor:
-                            'color-mix(in oklab, var(--card-accent, var(--foreground)) 45%, transparent)',
+                            'color-mix(in oklab, var(--glow-a, var(--foreground)) 45%, transparent)',
                     }}
                 >
-                    <h3 className="font-semibold">{item.name}</h3>
+                    <h4 className="text-sm font-semibold">{item.name}</h4>
                     <p className="text-foreground/70 mt-1 text-sm leading-relaxed">
                         {item.description}
                     </p>

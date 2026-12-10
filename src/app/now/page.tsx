@@ -1,5 +1,5 @@
 import PageTopBar from '@/components/pages/common/PageTopBar';
-import LastUpdatedBadge from '@/components/pages/now/LastUpdatedBadge';
+import LastUpdatedBadge from '@/components/pages/common/LastUpdatedBadge';
 import NowGrid from '@/components/pages/now/NowGrid';
 import { nowMeta, nowQuote, nowSections } from '@/app/now/contents';
 import { siteName } from '@/config/constants';

@@ -4,7 +4,7 @@ import {
     resumeName,
     resumeSections,
 } from '@/app/resume/contents';
-import { usesSections } from '@/app/uses/contents';
+import { usesChapters, usesSections } from '@/app/uses/contents';
 import { expect, test, waitForHydration } from '@tests/e2e/fixtures';
 
 test.describe('resume', () => {
@@ -128,6 +128,63 @@ test.describe('now and uses', () => {
             await expect(
                 page.getByRole('heading', { name: section.title, exact: true })
             ).toBeAttached();
+        }
+    });
+    test('groups the "uses" cards under their chapter headings', async ({
+        page,
+    }) => {
+        await page.goto('/uses');
+
+        for (const chapter of usesChapters) {
+            const region = page.getByRole('region', { name: chapter.title });
+            await expect(region).toHaveAttribute('id', chapter.id);
+            await expect(region.getByRole('heading', { level: 3 })).toHaveCount(
+                chapter.sections.length
+            );
+        }
+    });
+
+    test('links a "uses" tool tag to its site in a new tab', async ({
+        page,
+    }) => {
+        await page.goto('/uses');
+
+        const docker = page
+            .getByRole('link', { name: 'Docker website' })
+            .first();
+        await expect(docker).toHaveAttribute('href', 'https://www.docker.com');
+        await expect(docker).toHaveAttribute('target', '_blank');
+        // A linked tag is a real touch target, at least 24px tall (WCAG 2.2).
+        const box = await docker.boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
+    });
+
+    test('splits paired "uses" cards in the golden ratio, stacking them on small screens', async ({
+        page,
+    }) => {
+        await page.goto('/uses');
+        await waitForHydration(page);
+
+        const firstChapter = usesChapters[0];
+        const cards = page
+            .getByRole('region', { name: firstChapter.title })
+            .locator('li[data-spotlight-surface]');
+        const major = await cards.nth(0).boundingBox();
+        const minor = await cards.nth(1).boundingBox();
+        expect(major).not.toBeNull();
+        expect(minor).not.toBeNull();
+
+        const viewportWidth = page.viewportSize()?.width ?? 0;
+        if (viewportWidth >= 1024) {
+            // 13 of 21 columns beside 8: about 1.618 once the gap is counted.
+            const ratio = major!.width / minor!.width;
+            expect(ratio).toBeGreaterThan(1.5);
+            expect(ratio).toBeLessThan(1.75);
+            expect(Math.abs(major!.y - minor!.y)).toBeLessThan(1);
+            expect(Math.abs(major!.height - minor!.height)).toBeLessThan(1);
+        } else {
+            expect(Math.abs(major!.width - minor!.width)).toBeLessThan(1);
+            expect(minor!.y).toBeGreaterThan(major!.y + major!.height - 1);
         }
     });
 });

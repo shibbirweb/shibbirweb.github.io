@@ -23,7 +23,9 @@ concurrency:
 
 jobs:
     build:
-        runs-on: ubuntu-latest
+        # Pinned: on the Ubuntu 26.04 image behind ubuntu-latest, playwright install
+        # --with-deps cannot find its font packages. Unpin once Playwright supports it.
+        runs-on: ubuntu-24.04
         steps:
             - name: Checkout
               uses: actions/checkout@v4

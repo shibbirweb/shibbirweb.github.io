@@ -1,6 +1,6 @@
 import ExternalLinkIcon from '@/components/icons/external-link';
 import GithubIcon from '@/components/icons/github';
-import ProjectLink from '@/components/pages/home/ProjectsArea/ProjectLink';
+import IndexCardLink from '@/components/pages/common/IndexCardLink';
 import type {
     CodeLinkPosition,
     Project,
@@ -22,7 +22,7 @@ export default function ProjectLinks({
     codeLinkPosition?: CodeLinkPosition;
 }) {
     const codeLink = (
-        <ProjectLink
+        <IndexCardLink
             href={project.repoURL}
             label="Code"
             ariaLabel={`${project.name} source on GitHub`}
@@ -39,7 +39,7 @@ export default function ProjectLinks({
         >
             {codeLinkPosition === 'first' && codeLink}
             {project.links?.map((link) => (
-                <ProjectLink
+                <IndexCardLink
                     key={link.url}
                     href={link.url}
                     label={link.label}

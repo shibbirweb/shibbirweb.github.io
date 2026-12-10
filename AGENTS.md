@@ -35,13 +35,13 @@ JSON-LD, Google Tag Manager, pageview tracking, and the service worker (with its
 
 `.github/workflows/ci.yml` runs on every pull request to `master` and must pass: lint, typecheck, Prettier on changed files, Vitest unit and component tests, `pnpm build` plus build checks on `out/`, Playwright browser tests (desktop, laptop, tablet, mobile), and Lighthouse score floors. Run the same locally with `pnpm test:ci`, or piece by piece: `pnpm test`, then `pnpm build`, `pnpm test:build`, `pnpm test:e2e`, `pnpm test:lighthouse`.
 
-Colocate unit and component tests beside the code (`*.test.ts` runs in Node, `*.test.tsx` in jsdom). Content-wide checks live in `tests/content/`, export checks in `tests/build/`, and browser specs in `tests/e2e/` (import `test` from `@tests/e2e/fixtures`, which blocks third-party requests and fails on page errors). Add or update tests with every behavior change, and add new routes to `tests/e2e/routes.ts`. Performance budgets are in `tests/build/performance.test.ts`; raise one only on purpose and say why. See `docs/wiki/Testing.md` for details.
+Colocate unit and component tests beside the code (`*.test.ts` runs in Node, `*.test.tsx` in jsdom). Content-wide checks live in `tests/content/`, export checks in `tests/build/`, and browser specs in `tests/e2e/` (import `test` from `@tests/e2e/fixtures`, which blocks third-party requests and fails on page errors). Add or update tests with every behavior change, and add new routes to `tests/e2e/routes.ts`. Performance budgets are in `tests/build/performance.test.ts`; raise one only on purpose and say why.
 
 Still verify affected routes by hand with `pnpm dev`, and production-only features with `pnpm build` then `pnpm preview`.
 
 ## Documentation
 
-`docs/wiki/` explains how each feature works and how the files connect. When a change alters a feature's behavior, update its wiki page in the same change. Follow `docs/wiki/Wiki-Guide.md`: a flat folder, the shared page template, under 150 lines per page, at most two mermaid diagrams, plain language, and `[Text](Page-Name.md)` links. Add new pages to `_Sidebar.md`. `.github/workflows/publish-wiki.yml` publishes `docs/wiki/` to the GitHub wiki on merge to `master`, overwriting edits made on the wiki website.
+`docs/wiki/Home.md` is a short summary of the portfolio (profile, experience, skills, projects, articles, setup), not developer documentation. Do not update it as part of code changes; refresh it only when asked, from the site's own data. `.github/workflows/publish-wiki.yml` publishes `docs/wiki/` to the GitHub wiki on merge to `master`, overwriting edits made on the wiki website.
 
 ## Commit & Pull Request Guidelines
 

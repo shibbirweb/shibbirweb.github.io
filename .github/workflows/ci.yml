@@ -71,7 +71,9 @@ jobs:
 
     build:
         name: Build and verify the static export
-        runs-on: ubuntu-latest
+        # Pinned: on the Ubuntu 26.04 image behind ubuntu-latest, playwright install
+        # --with-deps cannot find its font packages. Unpin once Playwright supports it.
+        runs-on: ubuntu-24.04
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -106,7 +108,9 @@ jobs:
     e2e:
         name: Browser tests (feature, responsive, a11y, PWA)
         needs: build
-        runs-on: ubuntu-latest
+        # Pinned: on the Ubuntu 26.04 image behind ubuntu-latest, playwright install
+        # --with-deps cannot find its font packages. Unpin once Playwright supports it.
+        runs-on: ubuntu-24.04
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -144,7 +148,9 @@ jobs:
 
     e2e-dev:
         name: Browser tests on the dev server (Turbopack, studio)
-        runs-on: ubuntu-latest
+        # Pinned: on the Ubuntu 26.04 image behind ubuntu-latest, playwright install
+        # --with-deps cannot find its font packages. Unpin once Playwright supports it.
+        runs-on: ubuntu-24.04
         steps:
             - name: Checkout
               uses: actions/checkout@v4
