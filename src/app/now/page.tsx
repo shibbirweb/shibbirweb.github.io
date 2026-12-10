@@ -1,6 +1,7 @@
 import PageTopBar from '@/components/pages/common/PageTopBar';
 import LastUpdatedBadge from '@/components/pages/common/LastUpdatedBadge';
 import NowGrid from '@/components/pages/now/NowGrid';
+import NowQuote from '@/components/pages/now/NowQuote';
 import { nowMeta, nowQuote, nowSections } from '@/app/now/contents';
 import { siteName } from '@/config/constants';
 import { buildPageMetadata } from '@/utils/pageMetadata';
@@ -29,9 +30,7 @@ export default function NowPage() {
                 <NowGrid sections={nowSections} />
             </div>
 
-            <blockquote className="text-foreground/80 mt-16 border-l-4 border-emerald-500 pl-6 text-xl font-semibold italic">
-                {nowQuote}
-            </blockquote>
+            <NowQuote quote={nowQuote} />
         </main>
     );
 }

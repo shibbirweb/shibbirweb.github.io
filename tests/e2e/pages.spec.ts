@@ -189,6 +189,88 @@ test.describe('now and uses', () => {
     });
 });
 
+test.describe('now layout', () => {
+    test('sets the "now" cards in two golden columns that end level, stacking them on small screens', async ({
+        page,
+    }) => {
+        await page.goto('/now');
+        await waitForHydration(page);
+
+        const columns = page.locator(
+            'main ul:has(> li[data-spotlight-surface])'
+        );
+        await expect(columns).toHaveCount(2);
+        const major = await columns.nth(0).boundingBox();
+        const minor = await columns.nth(1).boundingBox();
+        expect(major).not.toBeNull();
+        expect(minor).not.toBeNull();
+
+        const viewportWidth = page.viewportSize()?.width ?? 0;
+        if (viewportWidth >= 1024) {
+            // 13 of 21 columns beside 8: about 1.618 once the gap is counted.
+            const ratio = major!.width / minor!.width;
+            expect(ratio).toBeGreaterThan(1.5);
+            expect(ratio).toBeLessThan(1.75);
+            expect(Math.abs(major!.y - minor!.y)).toBeLessThan(1);
+
+            // The last card of each column grows, so both columns end level.
+            const lastMajor = await columns
+                .nth(0)
+                .locator('> li')
+                .last()
+                .boundingBox();
+            const lastMinor = await columns
+                .nth(1)
+                .locator('> li')
+                .last()
+                .boundingBox();
+            expect(
+                Math.abs(
+                    lastMajor!.y +
+                        lastMajor!.height -
+                        (lastMinor!.y + lastMinor!.height)
+                )
+            ).toBeLessThan(1);
+        } else {
+            expect(Math.abs(major!.width - minor!.width)).toBeLessThan(1);
+            expect(minor!.y).toBeGreaterThan(major!.y + major!.height - 1);
+        }
+    });
+
+    test('fits every "now" card to its content except the last of a column', async ({
+        page,
+    }) => {
+        await page.goto('/now');
+        await waitForHydration(page);
+
+        const cards = page.locator(
+            'main ul > li[data-spotlight-surface]:not(:last-child)'
+        );
+        const count = await cards.count();
+        expect(count).toBeGreaterThan(0);
+        for (let index = 0; index < count; index++) {
+            // A card's content ends at its bottom padding (20px), so a card
+            // stretched by a row partner would leave more space below it.
+            const spaceBelowContent = await cards
+                .nth(index)
+                .evaluate((card) => {
+                    // The ribbon and lit edge are aria-hidden decoration.
+                    const content = [...card.children].filter(
+                        (child) => !child.hasAttribute('aria-hidden')
+                    );
+                    const contentBottom = Math.max(
+                        ...content.map(
+                            (child) => child.getBoundingClientRect().bottom
+                        )
+                    );
+
+                    return card.getBoundingClientRect().bottom - contentBottom;
+                });
+            expect(spaceBelowContent).toBeLessThan(24);
+        }
+    });
+});
+
 test.describe('section page tops', () => {
     // The breadcrumb names these pages, so the h1 and intro stay for screen
     // readers and search engines but are not shown.

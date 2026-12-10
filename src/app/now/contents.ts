@@ -17,6 +17,8 @@ export const nowMeta = {
 export const nowSections: NowSectionData[] = [
     {
         title: 'Work',
+        category: 'Day job',
+        column: 'major',
         Icon: Briefcase,
         intro: 'Currently working as a Senior Software Engineer, building scalable web applications and backend systems. My daily work focuses on:',
         blocks: [
@@ -34,27 +36,9 @@ export const nowSections: NowSectionData[] = [
         ],
     },
     {
-        title: 'Building',
-        Icon: Bot,
-        intro: 'Exploring practical AI applications. Current interests:',
-        wide: true,
-        blocks: [
-            {
-                kind: 'tags',
-                tags: [
-                    'Large Language Models (LLMs)',
-                    'Agentic AI',
-                    'Retrieval-Augmented Generation (RAG)',
-                    'Model Context Protocol (MCP)',
-                    'Prompt Engineering',
-                    'Embeddings',
-                    'AI-assisted development',
-                ],
-            },
-        ],
-    },
-    {
         title: 'Learning',
+        category: 'Studying',
+        column: 'major',
         Icon: BookOpen,
         intro: "I'm currently investing time in becoming a stronger backend engineer. Topics I'm studying:",
         blocks: [
@@ -73,28 +57,9 @@ export const nowSections: NowSectionData[] = [
         ],
     },
     {
-        title: 'Home Lab',
-        Icon: Server,
-        intro: "I'm constantly experimenting with my self-hosted infrastructure. Current playground:",
-        outro: 'I enjoy building infrastructure almost as much as building applications.',
-        wide: true,
-        blocks: [
-            {
-                kind: 'tags',
-                tags: [
-                    'Proxmox',
-                    'Docker',
-                    'LXC Containers',
-                    'Networking',
-                    'WireGuard',
-                    'Reverse Proxies',
-                    'Cloud Infrastructure',
-                ],
-            },
-        ],
-    },
-    {
         title: 'Writing',
+        category: 'On the blog',
+        column: 'major',
         Icon: Pencil,
         intro: 'Working on documenting what I learn. Topics I want to write about:',
         blocks: [
@@ -114,7 +79,52 @@ export const nowSections: NowSectionData[] = [
         ],
     },
     {
+        title: 'Home Lab',
+        category: 'Self-hosting',
+        column: 'major',
+        Icon: Server,
+        intro: "I'm constantly experimenting with my self-hosted infrastructure. Current playground:",
+        outro: 'I enjoy building infrastructure almost as much as building applications.',
+        blocks: [
+            {
+                kind: 'tags',
+                tags: [
+                    'Proxmox',
+                    'Docker',
+                    'LXC Containers',
+                    'Networking',
+                    'WireGuard',
+                    'Reverse Proxies',
+                    'Cloud Infrastructure',
+                ],
+            },
+        ],
+    },
+    {
+        title: 'Building',
+        category: 'AI experiments',
+        column: 'minor',
+        Icon: Bot,
+        intro: 'Exploring practical AI applications. Current interests:',
+        blocks: [
+            {
+                kind: 'tags',
+                tags: [
+                    'Large Language Models (LLMs)',
+                    'Agentic AI',
+                    'Retrieval-Augmented Generation (RAG)',
+                    'Model Context Protocol (MCP)',
+                    'Prompt Engineering',
+                    'Embeddings',
+                    'AI-assisted development',
+                ],
+            },
+        ],
+    },
+    {
         title: 'Reading',
+        category: 'Bookshelf',
+        column: 'minor',
         Icon: Book,
         intro: 'Books currently on my reading list:',
         blocks: [
@@ -131,6 +141,8 @@ export const nowSections: NowSectionData[] = [
     },
     {
         title: 'Goals',
+        category: 'Long term',
+        column: 'minor',
         Icon: Target,
         intro: 'Current goals include:',
         blocks: [

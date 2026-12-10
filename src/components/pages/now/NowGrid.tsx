@@ -1,25 +1,34 @@
-import SpotlightList from '@/components/pages/common/SpotlightList';
+import NowColumnList from '@/components/pages/now/NowColumnList';
 import type { NowSectionData } from '@/components/pages/now/types';
-import NowCard from '@/components/pages/now/NowCard';
 
 /**
- * Bento snapshot for the /now page, the sibling of UsesGrid: a responsive grid of
- * accent-glow cards, one per section. Wide sections span two columns (NowCard
- * reads section.wide); cards stretch to fill their cell (items-stretch is the grid
- * default plus each card is h-full), so a row has no gaps even when its cards hold
- * different amounts of content. grid-flow-row-dense backfills the slot a wide card
- * would otherwise leave open at a row's end.
+ * The /now snapshot as two golden columns: from lg up the page is 21 columns,
+ * the major column takes 13 and the minor 8 (Fibonacci numbers, so 13:8 is
+ * about phi). Each card is only as tall as its content and stacks in the
+ * column its section names, so no card carries space a row partner forced on
+ * it; the columns stretch to the same height and their last cards grow to
+ * meet. Below lg the columns stack, major first.
  */
 export default function NowGrid({ sections }: { sections: NowSectionData[] }) {
+    const majorSections = sections.filter(
+        (section) => section.column === 'major'
+    );
+    const minorSections = sections.filter(
+        (section) => section.column === 'minor'
+    );
+
     return (
-        <SpotlightList className="grid grid-flow-row-dense gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {sections.map((section, index) => (
-                <NowCard
-                    key={section.title}
-                    section={section}
-                    index={index}
-                />
-            ))}
-        </SpotlightList>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-21">
+            <NowColumnList
+                sections={majorSections}
+                firstIndex={0}
+                className="lg:col-span-13"
+            />
+            <NowColumnList
+                sections={minorSections}
+                firstIndex={majorSections.length}
+                className="lg:col-span-8"
+            />
+        </div>
     );
 }
