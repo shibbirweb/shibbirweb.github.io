@@ -32,7 +32,7 @@ pnpm start           # Serve a non-exported build (rarely used here)
 
 ## Testing
 
-Every pull request to `master` runs `.github/workflows/ci.yml`: lint + typecheck + formatting of changed files, unit/component tests (with the client import guard), `pnpm build` + build checks, Playwright on the export and on the dev server, and Lighthouse. A feature change is not done until its tests pass and new behavior has a test. Details and conventions are in `docs/wiki/Testing.md`.
+Every pull request to `master` runs `.github/workflows/ci.yml`: lint + typecheck + formatting of changed files, unit/component tests (with the client import guard), `pnpm build` + build checks, Playwright on the export and on the dev server, and Lighthouse. A feature change is not done until its tests pass and new behavior has a test.
 
 **Every new feature and every update covers all the test layers, not just one.** For each change, go through the layers below (unit/component, content, client import guard, build checks, Playwright on the export and on the dev server, Lighthouse) and write or update the tests each one needs: logic and hooks get unit tests, components get component tests, data in `contents.ts` gets content checks, anything that must be true of the static export (markup that ships, SEO, budgets) gets a build check, visitor-facing behavior gets a Playwright spec, and anything that can move load performance is checked with Lighthouse. A layer may be skipped only when the change genuinely has nothing for it to verify, and the hand-off must say which layers were skipped and why. Before calling a change done, run every layer locally (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:build`, `pnpm test:e2e`, `pnpm test:e2e:dev`, `pnpm test:lighthouse`, or `pnpm test:ci`), not only the tests that were touched.
 
@@ -112,7 +112,7 @@ These posts are **first-person accounts of things that actually happened to the 
 - **No roadmap paragraph.** Do not open with "This article covers X, then Y, then Z"; that is a template tell. Get into the story.
 - **Body conventions**: no H1 (the frontmatter `title` supplies it), `##` and `###` only (H4+ gets no anchor and no TOC entry), sentence-case headings with no trailing punctuation or emoji, `*` bullets with a bold lead-in phrase, `> **Note:**` / `> **Warning:**` callouts (the house style, in preference to the `> [!NOTE]` alert syntax), and code fences carrying a bare language.
 - **Verify mermaid diagrams actually render.** A parse or validation error degrades silently to a plain `<pre>` fallback (see `MermaidRenderer/hooks/useMermaidSvg.ts`), so a diagram that "looks fine" in the source may be broken on the page. Render it and look, do not assume.
-- After adding an article, run `pnpm gen:covers` (auto-generates the cover SVG when `cover` is omitted), `pnpm test` (the content suite validates the frontmatter and parses every diagram), `pnpm build` (also draws the hidden PNG browser reading modes show in place of each ` ```mermaid ` or ` ```reactflow ` block, see `docs/wiki/Reading-Mode.md`), and `pnpm test:build` (fails when a diagram shipped without its PNG).
+- After adding an article, run `pnpm gen:covers` (auto-generates the cover SVG when `cover` is omitted), `pnpm test` (the content suite validates the frontmatter and parses every diagram), `pnpm build` (also draws the hidden PNG browser reading modes show in place of each ` ```mermaid ` or ` ```reactflow ` block), and `pnpm test:build` (fails when a diagram shipped without its PNG).
 
 ### Commit conventions
 
@@ -150,17 +150,15 @@ The pattern (see `SkillsArea/SkillCard`, `Footer/SignatureSpotlight`, and `pages
 
 Path alias: `@/*` -> `./src/*`.
 
-### Developer wiki
+### Portfolio wiki
 
-`docs/wiki/` is the developer wiki: one flat folder, one `.md` file per page, with `Home.md` as the front page and `_Sidebar.md` as the menu. It explains how every feature works and how the files connect, in simple language with mermaid diagrams. **When a change alters how a feature works, update its wiki page in the same change.**
+`docs/wiki/` is a short summary of the portfolio itself (profile, experience, skills, open source projects, articles, setup), published to the GitHub wiki. It is **not** developer documentation: it does not describe the code or repo structure, and there are no per-feature pages.
 
-- Follow the page template and rules in `docs/wiki/Wiki-Guide.md`: sections in the order "In short", "Files involved", "How it works", "How to change it", "Good to know", "Related pages"; under 150 lines per page (split instead of growing); at most two diagrams per page; plain, easy words.
-- Keep the folder flat (GitHub wikis ignore subfolders). Link pages as `[Text](Page-Name.md)`; the publish workflow strips `.md` for the wiki.
-- A new page gets a link in `_Sidebar.md` and, if it is a main topic, in `Home.md`.
-- Wiki diagrams must parse too: check them with mermaid before handing them over.
+- It is a single `Home.md` (plus `_Footer.md`), under 150 lines; the content tests also check its links.
+- Do not update it as part of code changes. Refresh it only when the maintainer asks, building it from the site's own data (`src/config/constants.ts`, the `contents.ts` files, `content/articles/`) without inventing details, and keeping machine specs high-level.
 
 ### Deployment
 
 `.github/workflows/deploy.yml` runs on push to `master`: pnpm install -> `pnpm build` -> upload `./out` -> deploy to GitHub Pages. The build receives `PAGES_BASE_PATH`, but note `next.config.ts` does **not** currently consume it into `basePath`, and the site works because it serves from a custom domain at root. If the deploy target ever changes to a subpath, wire `basePath`/`assetPrefix` into `next.config.ts`.
 
-`.github/workflows/publish-wiki.yml` runs on push to `master` when `docs/wiki/**` changes (or manually): it syncs `docs/wiki/` into the `<repo>.wiki.git` repository with `rsync --delete`, rewrites `Page.md` links to `Page`, and pushes. `docs/wiki/` is the source of truth, so edits made on the GitHub wiki website are overwritten. The wiki repository only exists after its first page is saved once from the Wiki tab.
+`.github/workflows/publish-wiki.yml` runs on push to `master` when `docs/wiki/**` changes (or manually): it syncs `docs/wiki/` into the `<repo>.wiki.git` repository with `rsync --delete` and pushes. `docs/wiki/` is the source of truth, so edits made on the GitHub wiki website are overwritten. The wiki repository only exists after its first page is saved once from the Wiki tab.
