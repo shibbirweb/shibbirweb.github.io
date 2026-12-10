@@ -1,0 +1,14 @@
+@reference "tailwindcss";
+
+/* The `_` behaves like a terminal caret: still at rest, it starts blinking when
+   the tab is hovered or focused, as if waiting for input. */
+.launcher:hover .caret,
+.launcher:focus-visible .caret {
+    @apply motion-safe:animate-[launcher-caret-blink_1.1s_steps(1,end)_infinite];
+}
+
+@keyframes launcher-caret-blink {
+    50% {
+        opacity: 0;
+    }
+}
