@@ -4,7 +4,9 @@ import type {
 } from '@/components/layout/MiniTerminal/types';
 import {
     hobbyProjects,
+    hobbyProjectsTitle,
     packageProjects,
+    packageProjectsTitle,
     type Project,
 } from '@/components/pages/home/ProjectsArea/contents';
 import {
@@ -40,8 +42,8 @@ export const projectsCommand: TerminalCommand = {
     description: 'Open source packages and tools',
     run: (_args, { columns }) => ({
         lines: [
-            ...projectTable('Packages & Plugins', packageProjects, columns),
-            ...projectTable('Hobby Projects', hobbyProjects, columns),
+            ...projectTable(packageProjectsTitle, packageProjects, columns),
+            ...projectTable(hobbyProjectsTitle, hobbyProjects, columns),
             [textSegment('Details and demos: '), commandSegment('goto work')],
         ],
     }),

@@ -8,6 +8,7 @@
         "gen:resume": "tsx scripts/prepare-resume.ts",
         "gen:giscus": "tsx scripts/generate-giscus-themes.ts",
         "gen:offline-fallback": "tsx scripts/generate-offline-fallback.ts",
+        "gen:wiki": "tsx scripts/generate-wiki.ts",
         "gen:assets": "pnpm gen:covers && pnpm gen:resume && pnpm gen:giscus",
         "dev": "pnpm gen:assets && next-image-export-optimizer && next dev --turbopack",
         "dev:https": "pnpm gen:assets && next-image-export-optimizer && next dev --turbopack --experimental-https",

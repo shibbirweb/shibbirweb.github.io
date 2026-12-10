@@ -28,7 +28,7 @@ pnpm test:ci         # everything, in CI order
 pnpm start           # Serve a non-exported build (rarely used here)
 ```
 
-`gen:assets` runs `gen:covers` (article cover SVGs), `gen:resume` (copies a private resume PDF if present) and `gen:giscus` (comment theme CSS from `globals.css`); `gen:og` rasterizes article OG PNGs and `gen:diagrams` draws every article mermaid/reactflow diagram to a PNG in `public/diagrams/` for browser reading modes; both run in `build` only and their output is git ignored. `gen:diagrams` needs Playwright's Chromium (`pnpm test:e2e:install` once locally; the CI and deploy workflows install it), but only launches it when a diagram has no PNG yet. `build` uses webpack because the Serwist service worker plugin needs it.
+`gen:assets` runs `gen:covers` (article cover SVGs), `gen:resume` (copies a private resume PDF if present) and `gen:giscus` (comment theme CSS from `globals.css`); `gen:og` rasterizes article OG PNGs and `gen:diagrams` draws every article mermaid/reactflow diagram to a PNG in `public/diagrams/` for browser reading modes; both run in `build` only and their output is git ignored. `gen:diagrams` needs Playwright's Chromium (`pnpm test:e2e:install` once locally; the CI and deploy workflows install it), but only launches it when a diagram has no PNG yet. `build` uses webpack because the Serwist service worker plugin needs it. `gen:wiki` writes the GitHub wiki's `docs/wiki/Home.md` from the site's data (git ignored; the publish-wiki workflow runs it on every push to `master`).
 
 ## Testing
 
@@ -154,11 +154,11 @@ Path alias: `@/*` -> `./src/*`.
 
 `docs/wiki/` is a short summary of the portfolio itself (profile, experience, skills, open source projects, articles, setup), published to the GitHub wiki. It is **not** developer documentation: it does not describe the code or repo structure, and there are no per-feature pages.
 
-- It is a single `Home.md` (plus `_Footer.md`), under 150 lines; the content tests also check its links.
-- Do not update it as part of code changes. Refresh it only when the maintainer asks, building it from the site's own data (`src/config/constants.ts`, the `contents.ts` files, `content/articles/`) without inventing details, and keeping machine specs high-level.
+- `Home.md` is **generated, never hand-written**: `pnpm gen:wiki` (`scripts/generate-wiki.ts`) renders it from the portfolio's own data via `src/lib/wiki/` (`collectWikiData` reads `src/config/constants.ts`, the home sections' `contents.ts`, the resume and `/uses` data, the navbar and terminal contents, and the published articles; `renderWikiHome` turns that into Markdown). It is git ignored; only `_Footer.md` is committed. So the wiki follows the site automatically: to change it, change the site's data. New portfolio content belongs in those data sources (not hard-coded in a component) so the wiki picks it up.
+- The generated page stays under 150 lines, with no em dash and only absolute https links (`tests/content/wiki.test.ts`); it lists the newest `wikiArticleLimit` articles and links to the rest. Renderer and collector changes get their unit tests in `src/lib/wiki/`.
 
 ### Deployment
 
 `.github/workflows/deploy.yml` runs on push to `master`: pnpm install -> `pnpm build` -> upload `./out` -> deploy to GitHub Pages. The build receives `PAGES_BASE_PATH`, but note `next.config.ts` does **not** currently consume it into `basePath`, and the site works because it serves from a custom domain at root. If the deploy target ever changes to a subpath, wire `basePath`/`assetPrefix` into `next.config.ts`.
 
-`.github/workflows/publish-wiki.yml` runs on push to `master` when `docs/wiki/**` changes (or manually): it syncs `docs/wiki/` into the `<repo>.wiki.git` repository with `rsync --delete` and pushes. `docs/wiki/` is the source of truth, so edits made on the GitHub wiki website are overwritten. The wiki repository only exists after its first page is saved once from the Wiki tab.
+`.github/workflows/publish-wiki.yml` runs on every push to `master` (or manually): it runs `pnpm gen:wiki`, syncs `docs/wiki/` into the `<repo>.wiki.git` repository with `rsync --delete`, and pushes only when the page changed. The site's data is the source of truth, so edits made on the GitHub wiki website are overwritten. The wiki repository only exists after its first page is saved once from the Wiki tab.
