@@ -6,6 +6,8 @@ import type { NowSectionData } from '@/components/pages/now/types';
 
 const section: NowSectionData = {
     title: 'Building',
+    category: 'AI experiments',
+    column: 'minor',
     Icon: GithubIcon,
     intro: 'What is on the bench.',
     outro: 'More soon.',
@@ -33,9 +35,10 @@ function getCard() {
 }
 
 describe('NowCard', () => {
-    it('shows the title, intro, blocks, and outro', () => {
+    it('shows the category, title, intro, blocks, and outro', () => {
         renderCard();
 
+        expect(screen.getByText('AI experiments')).toBeInTheDocument();
         expect(
             screen.getByRole('heading', { level: 2, name: 'Building' })
         ).toBeInTheDocument();
@@ -54,32 +57,27 @@ describe('NowCard', () => {
         expect(screen.queryByText('More soon.')).not.toBeInTheDocument();
     });
 
-    it('shows a two-digit catalog number from its position', () => {
+    it('shows a two-digit number from its page-wide position', () => {
         renderCard(section, 0);
-        expect(screen.getByText('01')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByText('01')).toHaveAttribute('aria-hidden');
     });
 
-    it('keeps larger catalog numbers intact', () => {
+    it('keeps larger numbers intact', () => {
         renderCard(section, 11);
         expect(screen.getByText('12')).toBeInTheDocument();
     });
 
-    it('spans two columns only when marked wide', () => {
-        const { unmount } = renderCard({ ...section, wide: true });
-        expect(getCard()).toHaveClass('md:col-span-2');
-        unmount();
-
-        renderCard(section);
-        expect(getCard()).not.toHaveClass('md:col-span-2');
-    });
-
-    it('is a spotlight surface with its own accent', () => {
+    it('is a spotlight index card with its own hue', () => {
         renderCard();
 
         const card = getCard();
         expect(card).toHaveAttribute('data-spotlight-surface', 'true');
-        expect(card.style.getPropertyValue('--card-accent')).toBe(
-            'oklch(0.72 0.16 0)'
-        );
+        expect(card.style.getPropertyValue('--glow-a')).toMatch(/^oklch\(/);
+    });
+
+    it('grows when it is the last card of its column, so the columns end level', () => {
+        renderCard();
+
+        expect(getCard()).toHaveClass('last:grow');
     });
 });

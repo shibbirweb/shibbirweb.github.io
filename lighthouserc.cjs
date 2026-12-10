@@ -34,6 +34,7 @@ const paths = [
     newestArticlePath(),
     '/resume',
     '/uses',
+    '/now',
 ].filter(Boolean);
 
 module.exports = {

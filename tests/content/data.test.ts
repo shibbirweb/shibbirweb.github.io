@@ -328,10 +328,22 @@ describe('/now contents', () => {
         expectFilledText(nowQuote);
     });
 
-    it('uses unique section titles, each with an icon', () => {
+    it('uses unique section titles, each with an icon and a category', () => {
         expectUnique(nowSections.map((section) => section.title));
         for (const section of nowSections) {
             expectComponent(section.Icon);
+            expectFilledText(section.category);
+        }
+    });
+
+    it('places every section in a golden column and fills both columns', () => {
+        for (const section of nowSections) {
+            expect(['major', 'minor']).toContain(section.column);
+        }
+        for (const column of ['major', 'minor']) {
+            expect(
+                nowSections.some((section) => section.column === column)
+            ).toBe(true);
         }
     });
 
