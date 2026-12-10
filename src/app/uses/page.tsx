@@ -1,6 +1,7 @@
+import LastUpdatedBadge from '@/components/pages/common/LastUpdatedBadge';
 import PageTopBar from '@/components/pages/common/PageTopBar';
-import UsesGrid from '@/components/pages/uses/UsesGrid';
-import { usesSections } from '@/app/uses/contents';
+import UsesChapter from '@/components/pages/uses/UsesChapter';
+import { usesChapters, usesIntro, usesLastUpdated } from '@/app/uses/contents';
 import { siteName } from '@/config/constants';
 import { buildPageMetadata } from '@/utils/pageMetadata';
 
@@ -12,6 +13,13 @@ export const metadata = buildPageMetadata({
     path: '/uses',
 });
 
+// Each chapter's first card index, so card hues stay distinct page-wide.
+const chapterIndexOffsets = usesChapters.map((_, chapterIndex) =>
+    usesChapters
+        .slice(0, chapterIndex)
+        .reduce((total, chapter) => total + chapter.sections.length, 0)
+);
+
 export default function UsesPage() {
     return (
         <main
@@ -20,11 +28,18 @@ export default function UsesPage() {
         >
             <PageTopBar
                 title="Uses"
-                description="A field guide to my setup: the gear on my desk, the machines that run quietly in the rack, and the software I reach for every day."
+                description={usesIntro}
+                action={<LastUpdatedBadge label={usesLastUpdated} />}
             />
 
-            <div className="mt-8">
-                <UsesGrid sections={usesSections} />
+            <div className="mt-8 flex flex-col gap-12">
+                {usesChapters.map((chapter, chapterIndex) => (
+                    <UsesChapter
+                        key={chapter.id}
+                        chapter={chapter}
+                        indexOffset={chapterIndexOffsets[chapterIndex]}
+                    />
+                ))}
             </div>
         </main>
     );

@@ -1,81 +1,86 @@
-import type { CSSProperties } from 'react';
-import SpotlightBorder from '@/components/pages/common/SpotlightBorder';
-import { spotlightSurfaceProps } from '@/components/pages/common/spotlightSurface';
+import IndexCard from '@/components/pages/common/IndexCard';
+import IndexCardMeta from '@/components/pages/common/IndexCardMeta';
+import type { UsesCardPlacement } from '@/components/pages/uses/chapterLayout';
 import type { UsesSectionData } from '@/components/pages/uses/types';
 import UsesBlock from '@/components/pages/uses/UsesBlock';
-import styles from '@/components/pages/uses/UsesCard/UsesCard.module.css';
-import { cn } from '@/utils/cn';
+import { blockSpanClassName } from '@/components/pages/uses/usesBlockLayout';
 
 /**
- * A single /uses section rendered as a field-guide catalog entry: a monospace
- * index in the corner, an accent-tinted icon badge and title, an optional intro,
- * then the section's content blocks. Each card is given its own accent hue derived
- * from its position with the golden angle, so consecutive cards land far apart on
- * the colour wheel and any section added to contents.ts gets a distinct accent
- * automatically. The hue drives the signature bloom, the badge tint, and the
- * accent rule (all in UsesCard.module.css). Wide, content-heavy sections span two
- * columns in the grid. Rendered as an <li> inside the <ul>.
+ * Column spans in the chapter's 21-column grid (large screens); Fibonacci
+ * numbers, so a major and minor card side by side split in the golden ratio.
+ */
+const placementClassNames: Record<UsesCardPlacement, string> = {
+    major: 'lg:col-span-13',
+    minor: 'lg:col-span-8',
+    third: 'lg:col-span-7',
+    full: 'lg:col-span-21',
+};
+
+/**
+ * A single /uses section as a home page style "package index" tile: the shared
+ * IndexCard surface (hue ribbon, aurora, cursor spotlight), a mono header with
+ * the card's number in its chapter and its category, the section icon, the
+ * title, an optional intro, then the content blocks (tags that name a tool link
+ * straight to its site). The blocks sit in a grid
+ * sized by the card's own width (a container query), so a wide or full card
+ * packs its tag rows into two or three columns while a compact card stacks
+ * them. `placement` (from chapterPlacements) sets its share of the row.
+ * `index` is the card's page-wide position and only drives its hue; `number`
+ * counts within the chapter.
  */
 export default function UsesCard({
     section,
+    placement,
     index,
+    number,
 }: {
     section: UsesSectionData;
+    placement: UsesCardPlacement;
     index: number;
+    number: number;
 }) {
-    const hue = (index * 137.508) % 360;
-    const accent = {
-        '--card-accent': `oklch(0.72 0.16 ${hue})`,
-    } as CSSProperties;
-    const catalogNumber = String(index + 1).padStart(2, '0');
-
     return (
-        <li
-            {...spotlightSurfaceProps}
-            style={accent}
-            className={cn(
-                styles.card,
-                'group border-foreground/10 hover:border-foreground/25 relative isolate flex h-full flex-col rounded-2xl border p-6 transition-[border-color,box-shadow] duration-300 hover:shadow-lg sm:p-8',
-                section.wide && 'md:col-span-2'
-            )}
+        <IndexCard
+            index={index}
+            className={placementClassNames[placement]}
         >
-            <span
-                aria-hidden="true"
-                className="text-foreground/25 group-hover:text-foreground/60 absolute top-5 right-6 font-mono text-xs tracking-widest transition-colors duration-300 sm:top-6"
-            >
-                {catalogNumber}
-            </span>
-
-            <div className="flex items-center gap-3.5 pr-8">
-                <span className={styles.badge}>
-                    <section.Icon
-                        aria-hidden="true"
-                        className="text-foreground/80 size-5"
-                    />
-                </span>
-                <h2 className="text-lg font-bold sm:text-xl">
-                    {section.title}
-                </h2>
+            <div className="flex items-center justify-between gap-3">
+                <IndexCardMeta
+                    number={number}
+                    category={section.category}
+                />
+                <section.Icon
+                    aria-hidden="true"
+                    className="text-foreground/35 group-hover/card:text-foreground/70 size-4 shrink-0 transition-colors duration-300"
+                />
             </div>
-
+            <h3 className="mt-2 text-base leading-snug font-bold sm:text-lg">
+                {section.title}
+            </h3>
             {section.intro && (
-                <p className="text-foreground/70 mt-4 text-sm leading-relaxed">
+                <p className="text-foreground/70 mt-2 text-sm leading-relaxed">
                     {section.intro}
                 </p>
             )}
 
-            <div className="mt-5 flex grow flex-col gap-6">
-                {section.blocks.map((block, blockIndex) => (
-                    <UsesBlock
-                        key={`${block.kind}-${blockIndex}`}
-                        block={block}
-                    />
-                ))}
+            <div className="@container mt-4 grow">
+                <div className="grid grid-cols-1 content-start gap-x-8 gap-y-4 @lg:grid-cols-2 @3xl:grid-cols-3">
+                    {section.blocks.map((block, blockIndex) => (
+                        <div
+                            key={`${block.kind}-${blockIndex}`}
+                            className={blockSpanClassName(
+                                section.blocks,
+                                blockIndex
+                            )}
+                        >
+                            <UsesBlock
+                                block={block}
+                                sectionTitle={section.title}
+                            />
+                        </div>
+                    ))}
+                </div>
             </div>
-
-            <SpotlightBorder
-                className={styles.spotlightBorder}
-            />
-        </li>
+        </IndexCard>
     );
 }

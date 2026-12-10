@@ -10,7 +10,12 @@ import {
     resumeName,
     resumeSections,
 } from '@/app/resume/contents';
-import { usesSections } from '@/app/uses/contents';
+import {
+    usesChapters,
+    usesIntro,
+    usesLastUpdated,
+    usesSections,
+} from '@/app/uses/contents';
 import {
     articlesItem,
     heroId,
@@ -42,6 +47,7 @@ import {
 } from '@/components/pages/home/SkillsArea/contents';
 import type { NowBlockData } from '@/components/pages/now/types';
 import type { ResumeSectionData } from '@/components/pages/resume/types';
+import { tokenLabel } from '@/components/pages/common/TokenLine/types';
 import type { UsesBlockData } from '@/components/pages/uses/types';
 
 // The page and section data files are hand-edited, so these checks catch the
@@ -348,7 +354,10 @@ function usesBlockHasContent(block: UsesBlockData): boolean {
         );
     }
     if (block.kind === 'tags') {
-        return block.tags.length > 0;
+        return (
+            block.tags.length > 0 &&
+            block.tags.every((tag) => tokenLabel(tag).trim() !== '')
+        );
     }
     if (block.kind === 'gear') {
         return block.gear.every(
@@ -389,7 +398,73 @@ describe('/uses contents', () => {
             }
         }
     });
+
+    it('groups every section into a chapter with a unique id and title', () => {
+        expect(usesChapters.length).toBeGreaterThan(0);
+        expectUnique(usesChapters.map((chapter) => chapter.id));
+        expectUnique(usesChapters.map((chapter) => chapter.title));
+        for (const chapter of usesChapters) {
+            expect(chapter.id).toMatch(/^[a-z][a-z-]*$/);
+            expect(chapter.sections.length).toBeGreaterThan(0);
+        }
+        expect(usesSections).toEqual(
+            usesChapters.flatMap((chapter) => chapter.sections)
+        );
+    });
+
+    it('fills the category, intro line, and last-updated label', () => {
+        expectFilledText(usesIntro);
+        expectFilledText(usesLastUpdated);
+        for (const section of usesSections) {
+            expectFilledText(section.category);
+        }
+    });
+
+    it('links tags and spec values only to https sites, never twice in one card', () => {
+        for (const section of usesSections) {
+            const hrefs = usesSectionLinks(section.blocks);
+            for (const href of hrefs) {
+                expect(href).toMatch(/^https:\/\/[^\s]+$/);
+            }
+            expectUnique(hrefs);
+        }
+    });
+
+    // Machines are shown at a high level on purpose (exact hardware helps
+    // fingerprint the home lab), so the component-by-component rows that used
+    // to name exact parts must not come back.
+    it('keeps machine specs high level', () => {
+        const partRows =
+            /^(motherboard|cpu cooler|cooler|power supply|psu|case)$/i;
+        for (const section of usesSections) {
+            for (const block of section.blocks) {
+                if (block.kind !== 'specs') {
+                    continue;
+                }
+                for (const spec of block.specs) {
+                    expect(spec.label).not.toMatch(partRows);
+                }
+            }
+        }
+    });
 });
+
+/** Every link a /uses card's tags and spec values point to. */
+function usesSectionLinks(blocks: UsesBlockData[]): string[] {
+    return blocks.flatMap((block) => {
+        if (block.kind === 'tags') {
+            return block.tags.flatMap((tag) =>
+                typeof tag === 'string' ? [] : [tag.href]
+            );
+        }
+        if (block.kind === 'specs') {
+            return block.specs.flatMap((spec) =>
+                spec.href ? [spec.href] : []
+            );
+        }
+        return [];
+    });
+}
 
 const RESUME_KINDS: ResumeSectionData['kind'][] = [
     'experience',

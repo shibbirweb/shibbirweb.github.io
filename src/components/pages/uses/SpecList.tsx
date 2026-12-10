@@ -1,31 +1,42 @@
+import type { UsesSpecData } from '@/components/pages/uses/types';
+import UsesBlockLabel from '@/components/pages/uses/UsesBlockLabel';
+import SpecValue from '@/components/pages/uses/SpecValue';
+import { monoTextClassName } from '@/components/pages/common/monoText';
+import { cn } from '@/utils/cn';
+
 interface SpecListProps {
     label?: string;
-    specs: { label: string; value: string }[];
+    specs: UsesSpecData[];
 }
 
 /**
- * A section's hardware rundown rendered as a spec sheet: each entry stacks a
- * muted uppercase label over its value in the monospace face, so the numbers and
- * part names line up like a datasheet. The grid uses auto-fill against the card's
- * real width (not a viewport breakpoint), so a wide feature card lays the specs
- * out in two or three columns while a compact card keeps them in one.
+ * A section's hardware rundown as a compact datasheet: one row per part, a muted
+ * mono label in a fixed column and the part beside it, split by hairline rules
+ * like the project cards' link footer. Values are left-aligned against the label
+ * column, so a long part name wraps cleanly under itself. The rows flow into
+ * columns with auto-fill against the card's own width (not a viewport
+ * breakpoint), so a wide card shows two columns while a compact card keeps one.
  */
 export default function SpecList({ label, specs }: SpecListProps) {
     return (
         <div>
-            {label && (
-                <h3 className="text-foreground/70 mb-3 text-base font-bold">
-                    {label}
-                </h3>
-            )}
-            <dl className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-6 gap-y-4">
+            {label && <UsesBlockLabel>{label}</UsesBlockLabel>}
+            <dl className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-x-8">
                 {specs.map((spec) => (
-                    <div key={spec.label}>
-                        <dt className="text-foreground/70 text-xs font-semibold tracking-wide uppercase">
+                    <div
+                        key={spec.label}
+                        className="border-foreground/10 grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-3 border-b py-2"
+                    >
+                        <dt
+                            className={cn(
+                                monoTextClassName,
+                                'text-foreground/65 text-[11px] tracking-wider uppercase'
+                            )}
+                        >
                             {spec.label}
                         </dt>
-                        <dd className="text-foreground/90 mt-1 font-mono text-sm leading-snug">
-                            {spec.value}
+                        <dd className="text-foreground/85 text-sm leading-snug">
+                            <SpecValue spec={spec} />
                         </dd>
                     </div>
                 ))}
