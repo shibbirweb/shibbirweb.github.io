@@ -30,6 +30,10 @@ export type Project = {
  * toggle. Keep each a multiple of three (the wide grid's column count) so the
  * last visible row is full; tests/content/data.test.ts checks this.
  */
+/** The two project groups' titles, on the home page, the terminal and the wiki. */
+export const packageProjectsTitle = 'Packages & Plugins';
+export const hobbyProjectsTitle = 'Hobby Projects';
+
 export const collapsedPackageProjectCount = 6;
 export const collapsedHobbyProjectCount = 3;
 

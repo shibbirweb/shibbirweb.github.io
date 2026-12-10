@@ -49,6 +49,17 @@ import type { NowBlockData } from '@/components/pages/now/types';
 import type { ResumeSectionData } from '@/components/pages/resume/types';
 import { tokenLabel } from '@/components/pages/common/TokenLine/types';
 import type { UsesBlockData } from '@/components/pages/uses/types';
+import {
+    gotoTargets,
+    promptLabel,
+    suggestedCommands,
+    terminalArticleCount,
+    terminalFolderName,
+} from '@/components/layout/MiniTerminal/contents';
+import {
+    findCommand,
+    terminalCommands,
+} from '@/components/layout/MiniTerminal/commands/registry';
 
 // The page and section data files are hand-edited, so these checks catch the
 // slips a type checker cannot: duplicates, empty strings, non-https links, and
@@ -576,4 +587,45 @@ describe('/resume contents', () => {
             expectResumeSectionFilled(section);
         }
     );
+});
+
+describe('MiniTerminal contents', () => {
+    it('sends every goto target to a real page or home section', () => {
+        for (const [name, target] of Object.entries(gotoTargets)) {
+            expectFilledText(target.label);
+            const [path, sectionId] = target.href.split('#');
+
+            if (sectionId !== undefined) {
+                expect(path, name).toBe('/');
+                expect(homeSectionIds, name).toContain(sectionId);
+                continue;
+            }
+            const pageFile =
+                path === '/' ? 'src/app/page.tsx' : `src/app${path}/page.tsx`;
+            expect(
+                existsSync(join(process.cwd(), pageFile)),
+                `${name} -> ${pageFile}`
+            ).toBe(true);
+        }
+    });
+
+    it('only suggests commands that exist', () => {
+        for (const name of suggestedCommands) {
+            expect(findCommand(name), name).toBeDefined();
+        }
+    });
+
+    it('describes every command for help', () => {
+        expectUnique(terminalCommands.map((command) => command.name));
+        for (const command of terminalCommands) {
+            expectFilledText(command.usage);
+            expectFilledText(command.description);
+        }
+    });
+
+    it('fills in the prompt, folder and article count', () => {
+        expectFilledText(promptLabel);
+        expectFilledText(terminalFolderName);
+        expect(terminalArticleCount).toBeGreaterThan(0);
+    });
 });

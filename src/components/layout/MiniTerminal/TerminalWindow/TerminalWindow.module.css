@@ -1,0 +1,38 @@
+@reference "tailwindcss";
+
+/* The window grows out of the launcher tab. Both are docked at the same spot
+   (flush right, bottom-6), so the window's bottom-right corner is the tab's.
+   Folded, the window is clipped down to exactly the tab's 1.75rem x 2.25rem
+   box with the tab's corner rounding; open, the clip covers the whole window
+   with macOS's 10px window corners. Transitioning the clip between the two
+   reveals the window from the tab and folds it back into it. @starting-style
+   plays the reveal when the window first mounts already open. The clip values
+   are bespoke custom properties, so they stay raw; everything else is
+   Tailwind. Width and height transition too, for maximize. */
+.window {
+    --terminal-folded-clip: inset(
+        calc(100% - 2.25rem) 0 0 calc(100% - 1.75rem) round 0.5rem 0 0 0.5rem
+    );
+    --terminal-open-clip: inset(0 0 0 0 round 0.625rem 0 0 0.625rem);
+
+    @apply [clip-path:var(--terminal-open-clip)] motion-safe:transition-[clip-path,width,height] motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(0.32,0.72,0,1)] starting:[clip-path:var(--terminal-folded-clip)];
+}
+
+/* Only folding transitions visibility, so the window stays visible until the
+   clip has shrunk into the tab. Unfolding switches it to visible at once: a
+   visibility transition there would hold it hidden for the first frame, and
+   the prompt could not take focus. */
+.window[data-state='folded'] {
+    @apply invisible [clip-path:var(--terminal-folded-clip)] motion-safe:transition-[clip-path,visibility];
+}
+
+/* The contents fade in just behind the growing clip, and out ahead of the
+   shrinking one, so the reveal reads as the window unfolding rather than a
+   rectangle wiping across text. */
+.window > * {
+    @apply motion-safe:transition-opacity motion-safe:delay-100 motion-safe:duration-300 starting:opacity-0;
+}
+
+.window[data-state='folded'] > * {
+    @apply opacity-0 motion-safe:delay-0 motion-safe:duration-150;
+}

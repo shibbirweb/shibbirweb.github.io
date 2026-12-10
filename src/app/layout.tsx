@@ -27,7 +27,9 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import PageGradientBackground from '@/components/backgrounds/PageGradientBackground';
 import { PageGradientProvider } from '@/components/backgrounds/PageGradientBackground/PageGradientProvider';
-import { hasArticles } from '@/lib/posts';
+import { getLatestArticles, hasArticles } from '@/lib/posts';
+import MiniTerminal from '@/components/layout/MiniTerminal';
+import { terminalArticleCount } from '@/components/layout/MiniTerminal/contents';
 import ServiceWorkerManager from '@/components/pwa/ServiceWorkerManager';
 import { notoSans } from '@/config/fonts';
 
@@ -188,6 +190,15 @@ export default function RootLayout({
                         )}
                     </div>
                     <Footer />
+                    <MiniTerminal
+                        articles={getLatestArticles(terminalArticleCount).map(
+                            (article) => ({
+                                title: article.title,
+                                href: `/articles/${article.slug}`,
+                                date: article.date,
+                            })
+                        )}
+                    />
                 </PageGradientProvider>
             </body>
         </html>

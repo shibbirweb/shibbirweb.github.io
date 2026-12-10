@@ -63,8 +63,10 @@ export const currentWorkplaceURL: string = 'https://robendevs.com';
 // Derived from the build stamp rather than `new Date()`: this module reaches the
 // client bundle, so a live `getFullYear()` would re-evaluate in the browser and
 // disagree with the prerendered HTML once the year turned on a stale deploy.
+/** The year I started building software professionally. */
+export const careerStartYear: number = 2019;
 export const careerExperience: number =
-    new Date(getBuiltAt()).getUTCFullYear() - 2019;
+    new Date(getBuiltAt()).getUTCFullYear() - careerStartYear;
 
 // education
 export const education: string = 'Bachelor of Science in Mathematics';

@@ -19,13 +19,16 @@ const HTML_BUDGET_KB = { 'index.html': 130, default: 80 };
 // Noto Sans + Zain on home, plus JetBrains Mono on pages that opt into it.
 const MAX_PRELOADED_FONTS = 4;
 
-// Heavy libraries that must stay lazily loaded: they are only fetched when a
-// diagram is on screen (mermaid), a reader opens the interactive flow view, or a
-// page has a ```chart block (the line chart; its marker is its plot's label).
+// Heavy code that must stay lazily loaded: it is only fetched when a diagram is
+// on screen (mermaid), a reader opens the interactive flow view, a page has a
+// ```chart block (the line chart; its marker is its plot's label), or a visitor
+// opens the mini terminal (its window, commands and tables; every page ships
+// only the `>_` tab, and the marker is the shell's unknown-command reply).
 const LAZY_LIBRARY_MARKERS = {
     mermaid: 'sequenceDiagram',
     'React Flow': 'react-flow__pane',
     'line chart': 'arrow keys to read the values at each',
+    'mini terminal window': 'zsh: command not found',
 };
 
 const pages = listHtmlPages().filter(
@@ -68,7 +71,7 @@ describe('performance budgets', () => {
     });
 
     it.each(pages)(
-        '%s does not load mermaid, React Flow or the line chart up front',
+        '%s does not load mermaid, React Flow, the line chart or the terminal window up front',
         (page) => {
             const initialCode = initialScriptUrls(page)
                 .map((url) => readAssetByUrl(url).toString('utf8'))
@@ -85,7 +88,7 @@ describe('performance budgets', () => {
         }
     );
 
-    it('still ships mermaid, React Flow and the line chart as separate lazy chunks', () => {
+    it('still ships mermaid, React Flow, the line chart and the terminal window as separate lazy chunks', () => {
         const chunks = listOutFiles('_next/static/chunks')
             .filter((file) => file.endsWith('.js'))
             .map((file) => readOutBuffer(file).toString('utf8'));

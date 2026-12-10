@@ -6,6 +6,8 @@ import {
     collapsedHobbyProjectCount,
     packageProjects,
     hobbyProjects,
+    packageProjectsTitle,
+    hobbyProjectsTitle,
 } from '@/components/pages/home/ProjectsArea/contents';
 
 export default function ProjectsArea() {
@@ -23,14 +25,14 @@ export default function ProjectsArea() {
                 </div>
 
                 <ProjectGroup
-                    title="Packages & Plugins"
+                    title={packageProjectsTitle}
                     projects={packageProjects}
                     collapsedCount={collapsedPackageProjectCount}
                     revealRegionId="more-package-projects"
                 />
 
                 <ProjectGroup
-                    title="Hobby Projects"
+                    title={hobbyProjectsTitle}
                     projects={hobbyProjects}
                     collapsedCount={collapsedHobbyProjectCount}
                     revealRegionId="more-hobby-projects"

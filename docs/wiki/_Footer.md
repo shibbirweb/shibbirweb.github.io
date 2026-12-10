@@ -1,1 +1,1 @@
-This wiki is generated from [`docs/wiki/`](https://github.com/shibbirweb/shibbirweb.github.io/tree/master/docs/wiki). Edit it there with a pull request; changes made on this site are overwritten on the next publish.
+This wiki is generated from the portfolio's own data by [`scripts/generate-wiki.ts`](https://github.com/shibbirweb/shibbirweb.github.io/blob/master/scripts/generate-wiki.ts) on every merge to `master`. To change it, change the site; edits made on this wiki are overwritten on the next publish.

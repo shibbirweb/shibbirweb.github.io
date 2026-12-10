@@ -3,7 +3,6 @@ import type {
     UsesSectionData,
 } from '@/components/pages/uses/types';
 import Cpu from '@/components/icons/cpu';
-import Laptop from '@/components/icons/laptop';
 import Keyboard from '@/components/icons/keyboard';
 import Mouse from '@/components/icons/mouse';
 import Speaker from '@/components/icons/speaker';
@@ -53,37 +52,6 @@ export const usesChapters: UsesChapterData[] = [
                         specs: [
                             { label: 'Primary', value: '24-inch IPS, 144Hz' },
                             { label: 'Secondary', value: '24-inch IPS, 100Hz' },
-                        ],
-                    },
-                ],
-            },
-            {
-                title: 'MacBook Pro',
-                category: 'Laptop',
-                Icon: Laptop,
-                intro: 'A 14-inch MacBook Pro running macOS, with a few Mac-only tools of its own.',
-                blocks: [
-                    {
-                        kind: 'specs',
-                        specs: [
-                            { label: 'Chip', value: 'Apple silicon' },
-                            { label: 'Memory', value: '8GB unified memory' },
-                            { label: 'Display', value: '14-inch Retina' },
-                        ],
-                    },
-                    {
-                        kind: 'tags',
-                        label: 'Mac tools',
-                        tags: [
-                            {
-                                label: 'Laravel Herd',
-                                href: 'https://herd.laravel.com',
-                            },
-                            { label: 'DBngin', href: 'https://dbngin.com' },
-                            {
-                                label: 'TablePlus',
-                                href: 'https://tableplus.com',
-                            },
                         ],
                     },
                 ],

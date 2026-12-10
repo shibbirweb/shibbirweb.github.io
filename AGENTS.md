@@ -4,7 +4,7 @@
 
 This is a Next.js 16 App Router portfolio. Keep routing in `src/app/` and reusable UI in `src/components/`; components must never import from `src/app/`. Helpers, loaders, configuration, and types belong in `src/utils/`, `src/lib/`, `src/config/`, and `src/types/`. Update personal data, URLs, and SEO values through `src/config/constants.ts`.
 
-Articles live in `content/articles/` and editor drafts in `content/article_drafts/` (created on the first draft save). Static assets are in `public/`, build helpers in `scripts/`, the developer wiki in `docs/wiki/`, and local scratch plans in `docs/plans/` (git ignored). Treat `.next/`, `out/`, optimizer output, and the generated `public/` files (article covers, `public/og/`, `sw.js`, `giscus-*.css`, the resume PDF) as generated.
+Articles live in `content/articles/` and editor drafts in `content/article_drafts/` (created on the first draft save). Static assets are in `public/`, build helpers in `scripts/`, the generated portfolio wiki in `docs/wiki/`, and local scratch plans in `docs/plans/` (git ignored). Treat `.next/`, `out/`, optimizer output, and the generated `public/` files (article covers, `public/og/`, `sw.js`, `giscus-*.css`, the resume PDF) as generated.
 
 ## Build, Test, and Development Commands
 
@@ -41,7 +41,7 @@ Still verify affected routes by hand with `pnpm dev`, and production-only featur
 
 ## Documentation
 
-`docs/wiki/Home.md` is a short summary of the portfolio (profile, experience, skills, projects, articles, setup), not developer documentation. Do not update it as part of code changes; refresh it only when asked, from the site's own data. `.github/workflows/publish-wiki.yml` publishes `docs/wiki/` to the GitHub wiki on merge to `master`, overwriting edits made on the wiki website.
+`docs/wiki/Home.md` is a short summary of the portfolio (profile, experience, skills, projects, articles, setup), not developer documentation. It is generated from the site's own data by `pnpm gen:wiki` (`scripts/generate-wiki.ts`, `src/lib/wiki/`) and git ignored, so never edit it by hand: change the site's data instead. `.github/workflows/publish-wiki.yml` regenerates and publishes it to the GitHub wiki on every push to `master`, overwriting edits made on the wiki website.
 
 ## Commit & Pull Request Guidelines
 

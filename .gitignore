@@ -85,3 +85,7 @@ certificates
 /test-results-dev/
 /blob-report/
 /.lighthouseci/
+
+# generated GitHub wiki front page (pnpm gen:wiki; the publish-wiki workflow
+# generates and publishes it on every push to master)
+/docs/wiki/Home.md
