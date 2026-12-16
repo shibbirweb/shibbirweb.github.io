@@ -112,8 +112,18 @@ function renderRubber() {
     return { ...hook, name, letters };
 }
 
+// The shared setup only provides a ResizeObserver when jsdom lacks one, with
+// vi.stubGlobal, so vi.unstubAllGlobals() below would remove it after the
+// first test. Each test stubs its own instead.
+class InertResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
 describe('useRubberLetters', () => {
     beforeEach(() => {
+        vi.stubGlobal('ResizeObserver', InertResizeObserver);
         pendingFrames = new Map();
         nextFrameId = 1;
         frameTime = 0;

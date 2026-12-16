@@ -141,33 +141,41 @@ describe('em dash ban', () => {
 });
 
 describe('docs/wiki', () => {
+    // No wiki page is committed any more: Home.md is generated from the site's
+    // data and checked as generated in wiki.test.ts. These rules still guard
+    // any page found here (a generated Home.md, or a hand-written page added
+    // later), so they are a loop rather than it.each, which needs at least one.
     const wikiPages = markdownFilesIn(WIKI_DIRECTORY);
     const wikiPageSet = new Set(wikiPages);
 
-    it('has pages', () => {
-        expect(wikiPages.length).toBeGreaterThan(0);
-    });
+    for (const page of wikiPages) {
+        it(`${page} stays under 150 lines`, () => {
+            const lineCount = readText(WIKI_DIRECTORY, page)
+                .replace(/\n$/, '')
+                .split('\n').length;
 
-    it.each(wikiPages)('%s stays under 150 lines', (page) => {
-        const lineCount = readText(WIKI_DIRECTORY, page)
-            .replace(/\n$/, '')
-            .split('\n').length;
+            expect(lineCount).toBeLessThan(150);
+        });
 
-        expect(lineCount).toBeLessThan(150);
-    });
+        it(`${page} links only to wiki pages that exist`, () => {
+            const text = readText(WIKI_DIRECTORY, page);
+            const linkTargets = [...text.matchAll(/\]\(([^)\s]+)\)/g)]
+                .map((match) => match[1])
+                .filter((target) => !/^[a-z]+:/i.test(target))
+                .map((target) => target.split('#')[0])
+                .filter((target) => target.endsWith('.md'));
 
-    it.each(wikiPages)('%s links only to wiki pages that exist', (page) => {
-        const text = readText(WIKI_DIRECTORY, page);
-        const linkTargets = [...text.matchAll(/\]\(([^)\s]+)\)/g)]
-            .map((match) => match[1])
-            .filter((target) => !/^[a-z]+:/i.test(target))
-            .map((target) => target.split('#')[0])
-            .filter((target) => target.endsWith('.md'));
+            const missing = linkTargets.filter(
+                (target) => !wikiPageSet.has(target)
+            );
 
-        const missing = linkTargets.filter(
-            (target) => !wikiPageSet.has(target)
+            expect(missing).toEqual([]);
+        });
+    }
+
+    it('reads no pages when the folder is absent, as on a fresh checkout', () => {
+        expect(markdownFilesIn(path.join(WIKI_DIRECTORY, 'missing'))).toEqual(
+            []
         );
-
-        expect(missing).toEqual([]);
     });
 });
