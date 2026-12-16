@@ -75,8 +75,15 @@ export function scanMarkdown(markdown: string): ScannedMarkdown {
     return { fences, proseLines };
 }
 
-/** Markdown file names in a directory, sorted. */
+/**
+ * Markdown file names in a directory, sorted; none when the directory does not
+ * exist. docs/wiki has no committed files (its Home.md is generated), so a
+ * fresh checkout has no such folder.
+ */
 export function markdownFilesIn(directory: string): string[] {
+    if (!fs.existsSync(directory)) {
+        return [];
+    }
     return fs
         .readdirSync(directory)
         .filter((name) => /\.mdx?$/.test(name))

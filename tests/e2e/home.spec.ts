@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { homeSectionIds } from '@/components/layout/Navbar/contents';
 import { socialLinks } from '@/components/pages/home/HeroArea/contents';
 import {
@@ -15,7 +15,11 @@ import {
     stackGroups,
     stackOverviewTitle,
 } from '@/components/pages/home/SkillsArea/contents';
-import { personGivenName, professionalTitle } from '@/config/constants';
+import {
+    personFamilyName,
+    personGivenName,
+    professionalTitle,
+} from '@/config/constants';
 import {
     expect,
     publishedArticles,
@@ -659,5 +663,282 @@ test.describe('hero animations', () => {
 
         await expect(nameShine).toHaveCSS('animation-name', /shine/);
         await expect(gridPulse).toHaveCSS('animation-name', 'pulse');
+    });
+
+    test('never move the letters by themselves, even after the delay', async ({
+        page,
+    }) => {
+        await page.clock.install();
+        await page.goto('/');
+        await waitForHydration(page);
+        await page.clock.runFor(6_000);
+
+        const letters = page.locator('#hero [data-letter]');
+        await expect(letters.first()).toBeVisible();
+        for (const letter of await letters.all()) {
+            await expect(letter).toHaveCSS('animation-name', 'none');
+        }
+    });
+});
+
+/** The letter "b" of "Shibbir" (S, h, i, b): a stem to grab and a bowl. */
+const STEM_LETTER_INDEX = 3;
+
+interface LetterPoints {
+    /** A point well inside one of the letter's strokes. */
+    ink: { x: number; y: number };
+    /** A point in the letter's box with no ink anywhere near it. */
+    empty: { x: number; y: number };
+}
+
+/**
+ * Finds, in page coordinates, a point on a letter's ink and a point in the
+ * empty part of its box, by drawing the letter to a canvas in its own font at
+ * its own baseline (as the hero does) and looking at the pixels.
+ */
+async function letterPoints(page: Page, index: number): Promise<LetterPoints> {
+    return page
+        .locator('#hero [data-letter]')
+        .nth(index)
+        .evaluate((letter: HTMLElement) => {
+            const width = letter.offsetWidth;
+            const height = letter.offsetHeight;
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext('2d')!;
+            const style = getComputedStyle(letter);
+            context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+            const metrics = context.measureText(letter.textContent ?? '');
+            const ascent = metrics.fontBoundingBoxAscent;
+            const descent = metrics.fontBoundingBoxDescent;
+            context.fillText(
+                letter.textContent ?? '',
+                0,
+                (height - (ascent + descent)) / 2 + ascent
+            );
+            // Read every pixel once; the scan below looks them up many times.
+            const pixels = context.getImageData(0, 0, width, height).data;
+            const alpha = (x: number, y: number) =>
+                pixels[(y * width + x) * 4 + 3];
+            const allAround = (
+                x: number,
+                y: number,
+                radius: number,
+                test: (value: number) => boolean
+            ) => {
+                for (let dy = -radius; dy <= radius; dy++) {
+                    for (let dx = -radius; dx <= radius; dx++) {
+                        if (!test(alpha(x + dx, y + dy))) {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            };
+            let ink: { x: number; y: number } | null = null;
+            let empty: { x: number; y: number } | null = null;
+            for (let y = 8; y < height - 8 && !(ink && empty); y += 2) {
+                for (let x = 8; x < width - 8 && !(ink && empty); x += 2) {
+                    if (!ink && allAround(x, y, 3, (value) => value > 200)) {
+                        ink = { x, y };
+                    }
+                    if (!empty && allAround(x, y, 8, (value) => value === 0)) {
+                        empty = { x, y };
+                    }
+                }
+            }
+            const rect = letter.getBoundingClientRect();
+            const toPage = (point: { x: number; y: number } | null) => ({
+                x: rect.left + (point?.x ?? 0),
+                y: rect.top + (point?.y ?? 0),
+            });
+            return { ink: toPage(ink), empty: toPage(empty) };
+        });
+}
+
+test.describe('hero rubber letters', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+        await waitForHydration(page);
+    });
+
+    test('shows the grab cursor only over a letter itself', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name !== 'desktop', 'mouse only');
+        const letter = page
+            .locator('#hero [data-letter]')
+            .nth(STEM_LETTER_INDEX);
+        const points = await letterPoints(page, STEM_LETTER_INDEX);
+
+        await page.mouse.move(points.ink.x, points.ink.y);
+        await expect(letter).toHaveCSS('cursor', 'grab');
+
+        await page.mouse.move(points.empty.x, points.empty.y);
+        await expect(letter).not.toHaveCSS('cursor', 'grab');
+    });
+
+    test('pulls a grabbed letter and springs it back home', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name !== 'desktop', 'mouse only');
+        const letter = page
+            .locator('#hero [data-letter]')
+            .nth(STEM_LETTER_INDEX);
+        const points = await letterPoints(page, STEM_LETTER_INDEX);
+
+        await page.mouse.move(points.ink.x, points.ink.y);
+        await page.mouse.down();
+        await page.mouse.move(points.ink.x + 140, points.ink.y + 90, {
+            steps: 8,
+        });
+
+        await expect(letter).toHaveCSS('cursor', 'grabbing');
+        expect(
+            await letter.evaluate((element) => element.style.transform)
+        ).toMatch(/^translate\(/);
+
+        await page.mouse.up();
+        await expect
+            .poll(() => letter.evaluate((element) => element.style.transform), {
+                timeout: 5_000,
+            })
+            .toBe('');
+    });
+
+    test('does not pick a letter up by the empty part of its box', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name !== 'desktop', 'mouse only');
+        const letter = page
+            .locator('#hero [data-letter]')
+            .nth(STEM_LETTER_INDEX);
+        const points = await letterPoints(page, STEM_LETTER_INDEX);
+
+        await page.mouse.move(points.empty.x, points.empty.y);
+        await page.mouse.down();
+        await page.mouse.move(points.empty.x + 140, points.empty.y + 90, {
+            steps: 8,
+        });
+        await page.mouse.up();
+
+        expect(
+            await letter.evaluate((element) => element.style.transform)
+        ).toBe('');
+    });
+
+    test('makes a tapped letter hop on touch, without dragging it', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile', 'touch only');
+        const letter = page.locator('#hero [data-letter]').first();
+
+        await letter.tap();
+
+        await expect(letter).toHaveAttribute('data-hop', '');
+        await expect(letter).not.toHaveAttribute('data-hop');
+        expect(
+            await letter.evaluate((element) => element.style.transform)
+        ).toBe('');
+    });
+});
+
+test.describe('hero title', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+        await waitForHydration(page);
+    });
+
+    /** The title's text box and the ink edges of "Ahmed" and the name. */
+    async function titleGeometry(page: Page) {
+        return page.evaluate(() => {
+            const letters = [
+                ...document.querySelectorAll('#hero [data-letter]'),
+            ];
+            const ahmed = letters.slice(-5) as HTMLElement[];
+            const lastLetter = ahmed[ahmed.length - 1];
+            const style = getComputedStyle(lastLetter);
+            const context = document.createElement('canvas').getContext('2d')!;
+            context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+            const lastInkRight =
+                lastLetter.getBoundingClientRect().left +
+                context.measureText(lastLetter.textContent ?? '')
+                    .actualBoundingBoxRight;
+            const heading = document
+                .querySelector('#hero h1')!
+                .getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(document.querySelector('#hero p')!);
+            const title = range.getBoundingClientRect();
+            return {
+                ahmedWidth:
+                    lastLetter.getBoundingClientRect().right -
+                    ahmed[0].getBoundingClientRect().left,
+                lastInkRight,
+                headingCentre: (heading.left + heading.right) / 2,
+                titleCentre: (title.left + title.right) / 2,
+                titleRight: title.right,
+                titleWidth: title.width,
+            };
+        });
+    }
+
+    test('ends under the last stroke of the name on wide screens', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name !== 'desktop', 'wide screen only');
+        const geometry = await titleGeometry(page);
+
+        expect(geometry.titleWidth).toBeLessThan(geometry.ahmedWidth);
+        expect(
+            Math.abs(geometry.titleRight - geometry.lastInkRight)
+        ).toBeLessThan(3);
+    });
+
+    test('is centred under the name when it is wider than the family name', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile', 'phone layout only');
+        const geometry = await titleGeometry(page);
+
+        expect(geometry.titleWidth).toBeGreaterThan(geometry.ahmedWidth);
+        expect(
+            Math.abs(geometry.titleCentre - geometry.headingCentre)
+        ).toBeLessThan(2);
+    });
+
+    test('can be selected, not covered by the letters above it', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name !== 'desktop', 'mouse selection');
+        const title = page.locator('#hero p', { hasText: professionalTitle });
+        const box = (await title.boundingBox())!;
+
+        const covering = await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.tagName,
+            { x: box.x + box.width / 2, y: box.y + box.height * 0.25 }
+        );
+        expect(covering).toBe('P');
+
+        await page.mouse.move(box.x + 1, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, {
+            steps: 10,
+        });
+        await page.mouse.up();
+
+        expect(
+            await page.evaluate(() => window.getSelection()?.toString())
+        ).toBe(professionalTitle);
+    });
+
+    test('keeps the heading reading as the full name', async ({ page }) => {
+        await expect(
+            page.locator('#hero').getByRole('heading', {
+                level: 1,
+                name: `${personGivenName} ${personFamilyName}`,
+            })
+        ).toBeVisible();
     });
 });
