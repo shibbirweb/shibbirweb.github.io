@@ -13,6 +13,9 @@ import {
     stackOverviewTitle,
 } from '@/components/pages/home/SkillsArea/contents';
 import {
+    personFamilyName,
+    personGivenName,
+    professionalTitle,
     sendMockSoftwareId,
     sendMockRepoURL,
     sendMockSitemapURL,
@@ -383,6 +386,38 @@ describe('home page skills', () => {
         expect([...cards].map((heading) => heading.textContent)).toEqual(
             featuredAiSkills.map((skill) => skill.name)
         );
+    });
+});
+
+describe('home page hero', () => {
+    // The name's letters are separate (draggable) elements, so check that the
+    // shipped heading still reads as the name, with its space, to crawlers
+    // that take the text as it is in the HTML.
+    it('ships the h1 as exactly the name, space included', () => {
+        const heading = loadPage('index.html').querySelector('#hero h1');
+        const name = `${personGivenName} ${personFamilyName}`;
+
+        expect(heading?.textContent).toBe(name);
+        expect(heading?.getAttribute('aria-label')).toBe(name);
+    });
+
+    it('ships the professional title as text after the name', () => {
+        const hero = loadPage('index.html').getElementById('hero');
+        // In document order, so the title's index tells whether it follows.
+        const headingAndParagraphs = [
+            ...(hero?.querySelectorAll('h1, p') ?? []),
+        ];
+        const headingIndex = headingAndParagraphs.findIndex(
+            (element) => element.tagName === 'H1'
+        );
+        const titleIndex = headingAndParagraphs.findIndex(
+            (element) =>
+                element.tagName === 'P' &&
+                element.textContent === professionalTitle
+        );
+
+        expect(titleIndex).toBeGreaterThan(-1);
+        expect(titleIndex).toBeGreaterThan(headingIndex);
     });
 });
 
