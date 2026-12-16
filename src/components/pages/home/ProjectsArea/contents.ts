@@ -109,6 +109,24 @@ export const packageProjects: Project[] = [
         ],
     },
     {
+        name: 'Architecture Diagram',
+        category: 'AI Agent Skill',
+        description:
+            'An Agent Skill for Claude Code, Codex, Cursor, Copilot, Gemini CLI and OpenCode that draws cloud style architecture diagrams: dashed containers, coloured icon tiles, dotted labelled arrows and a legend, with an interactive mode that animates each flow end to end and a validator that checks every arrow, label and container.',
+        tech: ['Agent Skills', 'Claude Code', 'JavaScript', 'SVG'],
+        repoURL: 'https://github.com/shibbirweb/architecture-diagram-skill',
+        links: [
+            {
+                url: 'https://www.npmjs.com/package/@shibbirweb/architecture-diagram-skill',
+                label: 'npm',
+            },
+            {
+                url: 'https://github.com/shibbirweb/architecture-diagram-skill/blob/main/INSTALL.md',
+                label: 'Install',
+            },
+        ],
+    },
+    {
         name: 'Extra Cursor Caret Height',
         category: 'VS Code Extension',
         description:
