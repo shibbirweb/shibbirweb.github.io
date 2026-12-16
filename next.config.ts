@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { networkInterfaces } from 'node:os';
 import withSerwistInit from '@serwist/next';
 
 // next dev runs a real Node server (Server Actions + node:fs available), while
@@ -17,8 +18,23 @@ const isDev = process.env.NODE_ENV !== 'production';
 const buildTime =
     process.env.NEXT_PUBLIC_BUILD_TIME ?? new Date().toISOString();
 
+// next dev blocks its own scripts for any origin other than localhost, so a
+// page opened from another device on the network (a phone, say) never hydrates:
+// the theme toggle, menu and terminal all go dead. This allows this machine's
+// own LAN IPv4 addresses, read when the dev server starts, so it keeps working
+// when DHCP hands out a new address (restart the dev server to pick it up). It
+// only matters to next dev; the static export has no dev server.
+function getLanAddresses(): string[] {
+    return Object.values(networkInterfaces())
+        .flat()
+        .filter((address) => address !== undefined)
+        .filter((address) => address.family === 'IPv4' && !address.internal)
+        .map((address) => address.address);
+}
+
 const nextConfig: NextConfig = {
     output: isDev ? undefined : 'export',
+    allowedDevOrigins: isDev ? getLanAddresses() : [],
     pageExtensions: isDev
         ? ['tsx', 'ts', 'jsx', 'js', 'dev.tsx', 'dev.ts']
         : ['tsx', 'ts', 'jsx', 'js'],
