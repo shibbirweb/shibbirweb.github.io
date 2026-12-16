@@ -16,6 +16,8 @@ async function main(): Promise<void> {
     const { collectWikiData } = await import('@/lib/wiki/collectWikiData');
     const { renderWikiHome } = await import('@/lib/wiki/renderWikiHome');
 
+    // Nothing in docs/wiki is committed, so a fresh checkout has no folder.
+    fs.mkdirSync(path.dirname(WIKI_HOME), { recursive: true });
     fs.writeFileSync(WIKI_HOME, renderWikiHome(collectWikiData()));
     console.log(`Generated ${path.relative(process.cwd(), WIKI_HOME)}.`);
 }

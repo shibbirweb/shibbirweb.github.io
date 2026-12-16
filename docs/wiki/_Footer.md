@@ -1,1 +1,0 @@
-This wiki is generated from the portfolio's own data by [`scripts/generate-wiki.ts`](https://github.com/shibbirweb/shibbirweb.github.io/blob/master/scripts/generate-wiki.ts) on every merge to `master`. To change it, change the site; edits made on this wiki are overwritten on the next publish.
