@@ -46,8 +46,12 @@
     @apply -mb-[calc(var(--name-size)*0.1)];
 }
 
+/* A resting letter must not be positioned: WebKit (Safari, and every browser
+   on iOS) leaves a positioned child out of its parent's background-clip: text,
+   so with transparent type the whole name would be invisible there. Only a
+   held letter is positioned, for its z-index, and it is drawn opaque. */
 .letter {
-    @apply relative inline-block origin-[50%_80%] [touch-action:manipulation];
+    @apply inline-block origin-[50%_80%] [touch-action:manipulation];
 }
 
 /* The grab cursor shows only while the pointer is over the letter's ink
@@ -57,10 +61,13 @@
 }
 
 .letter[data-grabbed] {
-    @apply z-10 cursor-grabbing;
+    @apply relative z-10 cursor-grabbing;
 }
 
+/* The tap hop moves the letter with `translate`, which lifts it out of the
+   shine's clip just as a transform does, so it is drawn opaque too. */
 .letter[data-grabbed],
+.letter[data-hop],
 .letter[style*='transform'] {
     @apply text-[color-mix(in_oklab,var(--foreground)_85%,var(--background))];
 }
@@ -73,11 +80,11 @@
    right side bearing of about 0.05em, measured with canvas measureText), so
    the title stops that much short, ending flush with the stroke itself.
 
-   Each letter is a positioned inline-block whose box reaches about 0.2em
-   below the baseline, which, with the title this close, covers its top. Being
-   positioned, the letters paint above an unpositioned title and would catch
-   its clicks, so the title could not be selected. It is lifted just above the
-   resting letters (a held letter, at z-10, still passes over it). */
+   Each letter is an inline-block whose box reaches about 0.2em below the
+   baseline, which, with the title this close, covers its top. A letter that
+   is springing home has a transform, so it paints above an unpositioned title
+   and would catch its clicks. The title is lifted just above the letters (a
+   held letter, at z-10, still passes over it). */
 .title {
     @apply relative z-[1] mr-[calc(var(--name-size)*0.05)] text-right text-lg leading-tight text-current/70 sm:text-2xl sm:leading-5;
 }
