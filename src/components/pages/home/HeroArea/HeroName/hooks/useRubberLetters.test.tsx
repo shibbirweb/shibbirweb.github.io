@@ -2,7 +2,6 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     grabbedAttribute,
-    hopAttribute,
     inkHoverAttribute,
     useRubberLetters,
 } from '@/components/pages/home/HeroArea/HeroName/hooks/useRubberLetters';
@@ -57,7 +56,7 @@ function stubMedia({
 }) {
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
         matches:
-            (query === '(hover: hover) and (pointer: fine)' && canHover) ||
+            (query.includes('hover: hover') && canHover) ||
             (query === '(prefers-reduced-motion: reduce)' && reduceMotion),
         media: query,
         onchange: null,
@@ -99,11 +98,45 @@ function pointer(
     target: Element,
     type: string,
     clientX: number,
+    clientY: number,
+    pointerType = 'mouse'
+) {
+    // jsdom has no PointerEvent, so a MouseEvent stands in, carrying the
+    // pointerType the hook reads to tell a finger from a mouse.
+    const event = new MouseEvent(type, {
+        clientX,
+        clientY,
+        button: 0,
+        bubbles: true,
+    });
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    target.dispatchEvent(event);
+}
+
+function finger(
+    target: Element,
+    type: string,
+    clientX: number,
     clientY: number
 ) {
-    target.dispatchEvent(
-        new MouseEvent(type, { clientX, clientY, button: 0, bubbles: true })
-    );
+    pointer(target, type, clientX, clientY, 'touch');
+}
+
+/**
+ * Fires a cancelable touchstart at a point and reports whether the hook
+ * cancelled it, which is what stops the page from scrolling under the finger.
+ */
+function touchStartIsCancelled(
+    target: Element,
+    clientX: number,
+    clientY: number
+) {
+    const event = new Event('touchstart', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'changedTouches', {
+        value: [{ clientX, clientY }],
+    });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
 }
 
 function renderRubber() {
@@ -268,25 +301,62 @@ describe('useRubberLetters', () => {
     });
 
     describe('on touch', () => {
-        it('makes a tapped letter hop instead of dragging it', () => {
+        it('pulls a letter dragged by a finger and springs it back home', () => {
             stubMedia({ canHover: false });
             const [first] = renderRubber().letters;
 
-            pointer(first, 'pointerdown', 20, 50);
-            pointer(first, 'pointermove', 140, 120);
+            finger(first, 'pointerdown', 20, 50);
+            finger(first, 'pointermove', 140, 120);
 
-            expect(first).toHaveAttribute(hopAttribute);
+            expect(first).toHaveAttribute(grabbedAttribute);
+            expect(first.style.transform).toMatch(/^translate\(/);
+
+            finger(first, 'pointerup', 140, 120);
+            runFramesUntilSettled();
+
+            expect(first).not.toHaveAttribute(grabbedAttribute);
             expect(first.style.transform).toBe('');
         });
 
-        it('lets the letter hop again once the hop has finished', () => {
+        it('gives a fingertip more room around the ink than a mouse', () => {
+            stubMedia({ canHover: false });
+            const [first, second] = renderRubber().letters;
+
+            // 8px right of the ink's edge (x = 49): near enough for a finger,
+            // too far for a mouse.
+            finger(first, 'pointerdown', 57, 50);
+            pointer(second, 'pointerdown', 157, 50);
+
+            expect(first).toHaveAttribute(grabbedAttribute);
+            expect(second).not.toHaveAttribute(grabbedAttribute);
+        });
+
+        it('does not pick a letter up by a finger well clear of its ink', () => {
             stubMedia({ canHover: false });
             const [first] = renderRubber().letters;
 
-            pointer(first, 'pointerdown', 20, 50);
-            first.dispatchEvent(new Event('animationend'));
+            finger(first, 'pointerdown', 90, 50);
+            finger(first, 'pointermove', 190, 110);
 
-            expect(first).not.toHaveAttribute(hopAttribute);
+            expect(first).not.toHaveAttribute(grabbedAttribute);
+            expect(first.style.transform).toBe('');
+        });
+
+        it('stops the page scrolling only when the finger lands on the ink', () => {
+            stubMedia({ canHover: false });
+            const [first] = renderRubber().letters;
+
+            expect(touchStartIsCancelled(first, 20, 50)).toBe(true);
+            expect(touchStartIsCancelled(first, 90, 50)).toBe(false);
+        });
+
+        it('lets the page scroll again once it unmounts', () => {
+            stubMedia({ canHover: false });
+            const { letters, unmount } = renderRubber();
+
+            unmount();
+
+            expect(touchStartIsCancelled(letters[0], 20, 50)).toBe(false);
         });
     });
 
@@ -300,7 +370,7 @@ describe('useRubberLetters', () => {
 
         expect(first).not.toHaveAttribute(inkHoverAttribute);
         expect(first).not.toHaveAttribute(grabbedAttribute);
-        expect(first).not.toHaveAttribute(hopAttribute);
         expect(first.style.transform).toBe('');
+        expect(touchStartIsCancelled(first, 20, 50)).toBe(false);
     });
 });

@@ -757,6 +757,42 @@ async function letterPoints(page: Page, index: number): Promise<LetterPoints> {
         });
 }
 
+interface ScreenPoint {
+    x: number;
+    y: number;
+}
+
+/**
+ * A finger on the screen, driven through Chromium's DevTools protocol rather
+ * than synthetic events, so the browser decides whether the page scrolls
+ * exactly as it would on a phone. Playwright's own touchscreen only taps.
+ */
+async function touchscreen(page: Page) {
+    const devtools = await page.context().newCDPSession(page);
+    const send = (
+        type: 'touchStart' | 'touchMove' | 'touchEnd',
+        touchPoints: ScreenPoint[]
+    ) => devtools.send('Input.dispatchTouchEvent', { type, touchPoints });
+
+    return {
+        /** Puts the finger down at `from` and slides it to `to`. */
+        async drag(from: ScreenPoint, to: ScreenPoint, steps = 10) {
+            await send('touchStart', [from]);
+            for (let step = 1; step <= steps; step++) {
+                await send('touchMove', [
+                    {
+                        x: from.x + ((to.x - from.x) * step) / steps,
+                        y: from.y + ((to.y - from.y) * step) / steps,
+                    },
+                ]);
+            }
+        },
+        async lift() {
+            await send('touchEnd', []);
+        },
+    };
+}
+
 test.describe('hero rubber letters', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto('/');
@@ -828,19 +864,58 @@ test.describe('hero rubber letters', () => {
         ).toBe('');
     });
 
-    test('makes a tapped letter hop on touch, without dragging it', async ({
+    test('drags a letter by a finger and springs it back, without scrolling', async ({
         page,
     }, testInfo) => {
         test.skip(testInfo.project.name !== 'mobile', 'touch only');
-        const letter = page.locator('#hero [data-letter]').first();
+        const letter = page
+            .locator('#hero [data-letter]')
+            .nth(STEM_LETTER_INDEX);
+        const points = await letterPoints(page, STEM_LETTER_INDEX);
+        const finger = await touchscreen(page);
 
-        await letter.tap();
+        await finger.drag(points.ink, {
+            x: points.ink.x + 60,
+            y: points.ink.y + 80,
+        });
 
-        await expect(letter).toHaveAttribute('data-hop', '');
-        await expect(letter).not.toHaveAttribute('data-hop');
+        await expect(letter).toHaveAttribute('data-grabbed', '');
         expect(
             await letter.evaluate((element) => element.style.transform)
-        ).toBe('');
+        ).toMatch(/^translate\(/);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+        await finger.lift();
+        await expect(letter).not.toHaveAttribute('data-grabbed');
+        await expect
+            .poll(() => letter.evaluate((element) => element.style.transform), {
+                timeout: 5_000,
+            })
+            .toBe('');
+    });
+
+    test('still scrolls the page when a swipe starts off the letters', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile', 'touch only');
+        const name = await page
+            .getByRole('heading', { level: 1 })
+            .boundingBox();
+        // Beside the name, in the hero's side padding: no letter is here.
+        const start = { x: 6, y: name!.y + name!.height / 2 };
+        const finger = await touchscreen(page);
+
+        await finger.drag(start, { x: start.x, y: start.y - 250 });
+        await finger.lift();
+
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .toBeGreaterThan(0);
+        for (const letter of await page.locator('#hero [data-letter]').all()) {
+            expect(
+                await letter.evaluate((element) => element.style.transform)
+            ).toBe('');
+        }
     });
 });
 

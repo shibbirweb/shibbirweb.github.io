@@ -17,16 +17,16 @@ import {
 export const rubberLetterSelector = '[data-letter]';
 /** Set on a letter while it is held, for the grabbing cursor and stacking. */
 export const grabbedAttribute = 'data-grabbed';
-/** Set on a tapped letter (touch) for the length of its hop. */
-export const hopAttribute = 'data-hop';
 /**
  * Set on the letter whose ink is under the pointer, so the grab cursor shows
  * only over the letter's shape, not the empty parts of its box.
  */
 export const inkHoverAttribute = 'data-ink';
 
-/** How close to a stroke, in pixels, still counts as on the letter. */
+/** How close to a stroke, in pixels, a mouse still counts as on the letter. */
 const inkTolerancePx = 3;
+/** A fingertip is far less precise than a mouse, so it gets more room. */
+const touchInkTolerancePx = 10;
 
 /** The pull eases off with distance, so a letter can't be dragged far away. */
 const pullSoftnessPx = 260;
@@ -53,16 +53,16 @@ function applyMotion(letter: HTMLElement, spring: SpringState) {
 }
 
 /**
- * Makes the name's letters rubbery. With a mouse (or other fine pointer),
- * a letter can be grabbed by its shape (the grab cursor and the grab itself
- * only count over the letter's ink, found from a canvas drawing of it, not the
- * empty parts of its box) and pulled: it follows the pointer with a soft
- * resistance, leaning the way it moves, and when let go it springs back home
- * and wobbles to rest (stepSpring), all letters on one animation-frame loop.
- * On touch, where dragging would fight page scrolling, tapping a letter makes
- * it hop instead (a CSS animation keyed on data-hop). Motion is written
- * straight to each letter's inline transform, so React never re-renders.
- * Reduced-motion visitors get neither.
+ * Makes the name's letters rubbery. With a mouse or a finger, a letter can be
+ * grabbed by its shape (the grab cursor and the grab itself only count over
+ * the letter's ink, found from a canvas drawing of it, not the empty parts of
+ * its box) and pulled: it follows the pointer with a soft resistance, leaning
+ * the way it moves, and when let go it springs back home and wobbles to rest
+ * (stepSpring), all letters on one animation-frame loop. On touch, a finger
+ * that lands on a letter's ink holds the letter instead of scrolling the page
+ * (its touchstart is cancelled); one that lands anywhere else scrolls as
+ * usual. Motion is written straight to each letter's inline transform, so
+ * React never re-renders. Reduced-motion visitors get none of it.
  */
 export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
     useEffect(() => {
@@ -76,31 +76,6 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
         const letters = Array.from(
             name.querySelectorAll<HTMLElement>(rubberLetterSelector)
         );
-
-        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-            const onTap = (event: PointerEvent) => {
-                const letter = event.currentTarget as HTMLElement;
-                letter.removeAttribute(hopAttribute);
-                // Restart the hop if the letter is tapped again mid-hop.
-                void letter.offsetWidth;
-                letter.setAttribute(hopAttribute, '');
-            };
-            const onHopEnd = (event: AnimationEvent) => {
-                (event.currentTarget as HTMLElement).removeAttribute(
-                    hopAttribute
-                );
-            };
-            for (const letter of letters) {
-                letter.addEventListener('pointerdown', onTap);
-                letter.addEventListener('animationend', onHopEnd);
-            }
-            return () => {
-                for (const letter of letters) {
-                    letter.removeEventListener('pointerdown', onTap);
-                    letter.removeEventListener('animationend', onHopEnd);
-                }
-            };
-        }
 
         const motions = new Map<HTMLElement, LetterMotion>(
             letters.map((letter) => [
@@ -132,7 +107,8 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
         const isPointerOnInk = (
             letter: HTMLElement,
             clientX: number,
-            clientY: number
+            clientY: number,
+            tolerancePx: number
         ) => {
             // A letter still springing home is moving under the pointer; any
             // touch on it counts, so it can be caught again mid-wobble.
@@ -151,7 +127,7 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
                 mask,
                 clientX - rect.left,
                 clientY - rect.top,
-                inkTolerancePx
+                tolerancePx
             );
         };
 
@@ -171,7 +147,12 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
                 ) ?? null;
             if (
                 letter &&
-                isPointerOnInk(letter, event.clientX, event.clientY)
+                isPointerOnInk(
+                    letter,
+                    event.clientX,
+                    event.clientY,
+                    inkTolerancePx
+                )
             ) {
                 setInkHover(letter);
                 return;
@@ -227,7 +208,18 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
                 return;
             }
             // Only the letter's shape can be picked up, matching the cursor.
-            if (!isPointerOnInk(letter, event.clientX, event.clientY)) {
+            const tolerancePx =
+                event.pointerType === 'touch'
+                    ? touchInkTolerancePx
+                    : inkTolerancePx;
+            if (
+                !isPointerOnInk(
+                    letter,
+                    event.clientX,
+                    event.clientY,
+                    tolerancePx
+                )
+            ) {
                 return;
             }
             event.preventDefault();
@@ -274,10 +266,34 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
             startSprings();
         };
 
+        // A finger on a letter's ink is a grab, so the page must not scroll
+        // under it. Pointer events cannot stop a scroll once it starts (only
+        // touch-action can, and that is fixed before the touch is known), so
+        // the touchstart is cancelled instead, with the same ink test the
+        // pointerdown uses. A touch beside the ink scrolls the page as usual.
+        const onTouchStart = (event: TouchEvent) => {
+            const letter = event.currentTarget as HTMLElement;
+            const touch = event.changedTouches[0];
+            if (
+                touch &&
+                isPointerOnInk(
+                    letter,
+                    touch.clientX,
+                    touch.clientY,
+                    touchInkTolerancePx
+                )
+            ) {
+                event.preventDefault();
+            }
+        };
+
         name.addEventListener('pointermove', onNamePointerMove);
         name.addEventListener('pointerleave', onNamePointerLeave);
         for (const letter of letters) {
             letter.addEventListener('pointerdown', onPointerDown);
+            letter.addEventListener('touchstart', onTouchStart, {
+                passive: false,
+            });
             letter.addEventListener('pointermove', onPointerMove);
             letter.addEventListener('pointerup', onRelease);
             letter.addEventListener('pointercancel', onRelease);
@@ -290,6 +306,7 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
             setInkHover(null);
             for (const letter of letters) {
                 letter.removeEventListener('pointerdown', onPointerDown);
+                letter.removeEventListener('touchstart', onTouchStart);
                 letter.removeEventListener('pointermove', onPointerMove);
                 letter.removeEventListener('pointerup', onRelease);
                 letter.removeEventListener('pointercancel', onRelease);

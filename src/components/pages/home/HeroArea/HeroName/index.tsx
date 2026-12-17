@@ -11,7 +11,7 @@ interface HeroNameProps {
 /**
  * The hero name as plain, large type on the page, with nothing behind it, but
  * every letter is rubbery: grab one and pull it, and it springs back home
- * with a wobble (tap to make it hop on touch). The shine sweeps across the
+ * with a wobble, by mouse or by finger. The shine sweeps across the
  * letters, as on the original hero; otherwise nothing moves until someone
  * touches a letter. The title sits underneath, ending where the name ends.
  */
