@@ -2,10 +2,9 @@
 
 /* Rubber letters: plain type, nothing behind it.
 
-   Dragging and the spring-back are written by useRubberLetters to each
-   letter's inline `transform`. The tap hop here moves the separate
-   `translate` property instead, so the two never overwrite each other. The
-   letters stay still until someone touches them: nothing plays on load.
+   Dragging (with a mouse or a finger) and the spring-back are written by
+   useRubberLetters to each letter's inline `transform`. The letters stay
+   still until someone touches them: nothing plays on load.
 
    The name sits inside ShinyTextAnimation, whose gradient is clipped to the
    text (background-clip: text over transparent type). A letter that is held
@@ -64,16 +63,9 @@
     @apply relative z-10 cursor-grabbing;
 }
 
-/* The tap hop moves the letter with `translate`, which lifts it out of the
-   shine's clip just as a transform does, so it is drawn opaque too. */
 .letter[data-grabbed],
-.letter[data-hop],
 .letter[style*='transform'] {
     @apply text-[color-mix(in_oklab,var(--foreground)_85%,var(--background))];
-}
-
-.letter[data-hop] {
-    @apply motion-safe:animate-[letter-hop_520ms_ease-out_1];
 }
 
 /* The name's box ends a little past the d's stroke (Zain bold's d has a
@@ -106,18 +98,5 @@
         .title {
             @apply mr-0 self-center text-center;
         }
-    }
-}
-
-@keyframes letter-hop {
-    0%,
-    100% {
-        translate: 0 0;
-    }
-    35% {
-        translate: 0 -0.35em;
-    }
-    65% {
-        translate: 0 0.04em;
     }
 }

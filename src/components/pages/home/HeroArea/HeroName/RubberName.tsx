@@ -15,7 +15,7 @@ interface RubberNameProps {
 
 /**
  * The heading with rubbery letters: every letter is its own inline-block that
- * useRubberLetters lets you grab and pull (or tap to hop), springing back
+ * useRubberLetters lets you grab and pull (mouse or finger), springing back
  * home. The space between the words stays plain text, so the heading's text
  * is the name; the aria-label keeps screen readers from spelling it out,
  * since Chrome reads each inline-block letter as its own word.
