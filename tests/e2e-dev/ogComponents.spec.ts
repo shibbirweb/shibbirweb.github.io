@@ -60,7 +60,9 @@ test.describe('OG components studio', () => {
         test.skip(isMobile, 'the desktop Studio dropdown');
         await openOnDevServer(page, '/uses');
 
-        await page.getByRole('button', { name: 'Studio' }).click();
+        // Hover opens the dropdown for a mouse (a click would then toggle it
+        // shut again), so open it the way a mouse visitor does.
+        await page.getByRole('button', { name: 'Studio' }).hover();
         await page.getByRole('menuitem', { name: 'OG Components' }).click();
 
         await expect(page).toHaveURL(ARCHIVE_PATH);
