@@ -36,6 +36,7 @@ export const resumeItem: NavItemData = {
 // NODE_ENV in Navbar so the group and its links never render in the built site.
 export const studioItems: NavItemData[] = [
     { label: 'Article Editor', href: '/studio/article-editor' },
+    { label: 'OG Components', href: '/studio/og-components' },
 ];
 
 // Home page section anchors tracked by the scroll spy, in document order (see
