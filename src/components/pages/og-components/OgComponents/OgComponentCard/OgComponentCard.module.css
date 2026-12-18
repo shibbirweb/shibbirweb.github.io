@@ -1,0 +1,30 @@
+@reference "tailwindcss";
+
+/* Signature accent bloom for an archived component's card: a soft foreground
+   glow from the top corner that rests dim and lifts gently on hover, stronger
+   in dark mode, matching the site's other cards. */
+.card {
+    --og-card-glow: 9%;
+}
+
+@media (prefers-color-scheme: dark) {
+    :global(html:not([data-theme])) .card {
+        --og-card-glow: 16%;
+    }
+}
+:global(html[data-theme='dark']) .card {
+    --og-card-glow: 16%;
+}
+
+.card::before {
+    @apply pointer-events-none absolute inset-0 z-0 rounded-[inherit] opacity-55 content-[''] motion-safe:transition-opacity motion-safe:duration-700 motion-safe:ease-out;
+    background-image: radial-gradient(
+        60% 55% at 12% 0%,
+        color-mix(in oklab, var(--foreground) var(--og-card-glow), transparent),
+        transparent 72%
+    );
+}
+
+.card:hover::before {
+    @apply opacity-100;
+}

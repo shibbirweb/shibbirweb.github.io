@@ -1,9 +1,9 @@
-import SignatureSpotlight from '@/components/layout/Footer/SignatureSpotlight';
+import SignatureDither from '@/components/layout/Footer/SignatureDither';
 
 export default function FooterBottom() {
     return (
         <div>
-            <SignatureSpotlight />
+            <SignatureDither />
         </div>
     );
 }

@@ -84,6 +84,20 @@ describe('Navbar', () => {
         ).toBeInTheDocument();
     });
 
+    it('offers the article editor and the OG components archive in the Studio', () => {
+        render(<Navbar />);
+
+        // Both the desktop dropdown and the mobile panel carry the links,
+        // closed until opened, so read them from the markup.
+        const studioLinks = Array.from(
+            document.querySelectorAll('a[href^="/studio/"]'),
+            (link) => link.getAttribute('href')
+        );
+        expect(new Set(studioLinks)).toEqual(
+            new Set(['/studio/article-editor', '/studio/og-components'])
+        );
+    });
+
     it('shows the home logo inside the mobile panel on the home page', () => {
         mockedUsePathname.mockReturnValue('/');
         render(<Navbar />);

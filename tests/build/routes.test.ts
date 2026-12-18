@@ -68,12 +68,28 @@ describe('static export routes', () => {
         expect(articleSlugs().sort()).toEqual([...publishedSlugs].sort());
     });
 
-    it('keeps the dev-only article editor studio out of the export', () => {
+    it('keeps the dev-only studio (article editor, OG components) out of the export', () => {
         const studioFiles = listOutFiles().filter((file) =>
             /(^|\/)studio(\/|\.html|\.txt)/.test(file)
         );
 
         expect(studioFiles).toEqual([]);
+    });
+
+    it('ships the dithered footer and none of the archived OG components', () => {
+        const assets = listOutFiles()
+            .filter((file) => /^_next\/.*\.(js|css)$/.test(file))
+            .map((file) => readOut(file));
+
+        // The dither's theme tones are read by name, so they survive
+        // minification; the archived activity graph's shade properties only
+        // ship if something in the site still imports src/components/og/.
+        expect(assets.some((asset) => asset.includes('--dither-ink'))).toBe(
+            true
+        );
+        expect(
+            assets.filter((asset) => asset.includes('--activity-level-'))
+        ).toEqual([]);
     });
 
     it('serves the custom domain through CNAME', () => {
