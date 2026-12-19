@@ -6,6 +6,7 @@ import {
     InkMask,
     isInkNear,
 } from '@/components/pages/home/HeroArea/HeroName/inkMask';
+import { registerLetterEffectSurfaces } from '@/components/pages/home/HeroArea/HeroName/letterEffectSurfaces';
 import {
     isSpringAtRest,
     leanDegrees,
@@ -62,7 +63,9 @@ function applyMotion(letter: HTMLElement, spring: SpringState) {
  * that lands on a letter's ink holds the letter instead of scrolling the page
  * (its touchstart is cancelled); one that lands anywhere else scrolls as
  * usual. Motion is written straight to each letter's inline transform, so
- * React never re-renders. Reduced-motion visitors get none of it.
+ * React never re-renders. Each letter is also a page effect surface, so the
+ * winter effect's snow piles up on it and is shaken off when it is flung. Reduced-motion visitors
+ * get none of it.
  */
 export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
     useEffect(() => {
@@ -90,6 +93,12 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
                     lastMoveAt: 0,
                 },
             ])
+        );
+        // Page effects (the winter snow) can touch the letters and ride their
+        // springs.
+        const unregisterEffectSurfaces = registerLetterEffectSurfaces(
+            letters,
+            (letter) => motions.get(letter)?.spring
         );
         const springing = new Set<HTMLElement>();
         let animationFrame = 0;
@@ -299,6 +308,7 @@ export function useRubberLetters(nameRef: RefObject<HTMLElement | null>) {
             letter.addEventListener('pointercancel', onRelease);
         }
         return () => {
+            unregisterEffectSurfaces();
             name.removeEventListener('pointermove', onNamePointerMove);
             name.removeEventListener('pointerleave', onNamePointerLeave);
             resizeObserver.disconnect();

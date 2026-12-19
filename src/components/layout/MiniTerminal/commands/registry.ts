@@ -20,6 +20,7 @@ import { contactCommand } from '@/components/layout/MiniTerminal/commands/contac
 import { gotoCommand } from '@/components/layout/MiniTerminal/commands/goto';
 import { resumeCommand } from '@/components/layout/MiniTerminal/commands/resume';
 import { themeCommand } from '@/components/layout/MiniTerminal/commands/theme';
+import { effectCommand } from '@/components/layout/MiniTerminal/commands/effect';
 import {
     clearCommand,
     exitCommand,
@@ -39,6 +40,7 @@ export const terminalCommands: TerminalCommand[] = [
     resumeCommand,
     gotoCommand,
     themeCommand,
+    effectCommand,
     historyCommand,
     whoamiCommand,
     clearCommand,

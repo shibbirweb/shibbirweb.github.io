@@ -26,6 +26,8 @@ export function commandContext(
     return {
         articles: sampleArticles,
         theme: 'light',
+        pageEffect: 'none',
+        prefersReducedMotion: false,
         columns: 200,
         history: [],
         commands: [],

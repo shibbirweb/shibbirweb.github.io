@@ -85,3 +85,19 @@ export function drawInkMask(letter: HTMLElement): InkMask | null {
     }
     return { width, height, alpha };
 }
+
+/**
+ * The mask as a solid shape, 1 wherever the letter has ink: the body falling
+ * snow collides with.
+ */
+export function solidInkShape(mask: InkMask): {
+    width: number;
+    height: number;
+    solid: Uint8Array;
+} {
+    const solid = new Uint8Array(mask.alpha.length);
+    for (let index = 0; index < solid.length; index++) {
+        solid[index] = mask.alpha[index] > inkThreshold ? 1 : 0;
+    }
+    return { width: mask.width, height: mask.height, solid };
+}

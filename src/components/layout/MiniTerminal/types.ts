@@ -1,4 +1,5 @@
 import type { Theme } from '@/components/layout/ThemeToggle/theme';
+import type { PageEffectChoice } from '@/components/animations/PageEffects/pageEffect';
 
 /** One article the terminal can list, trimmed to what it shows. */
 export interface TerminalArticle {
@@ -29,6 +30,7 @@ export type TerminalLine = TerminalSegment[];
 export type TerminalEffect =
     | { type: 'navigate'; href: string }
     | { type: 'theme'; theme: Theme }
+    | { type: 'pageEffect'; pageEffect: PageEffectChoice }
     | { type: 'clear' }
     | { type: 'close' };
 
@@ -49,6 +51,10 @@ export interface CommandContext {
     articles: TerminalArticle[];
     /** The theme on the page right now. */
     theme: Theme;
+    /** The page effect showing right now (the visitor's choice, or the season's). */
+    pageEffect: PageEffectChoice;
+    /** Whether the visitor's device asks for reduced motion (no effect then moves). */
+    prefersReducedMotion: boolean;
     /** The terminal's width in characters, like `$COLUMNS`; tables fit it. */
     columns: number;
     /** Command lines run so far, oldest first, including the current one. */

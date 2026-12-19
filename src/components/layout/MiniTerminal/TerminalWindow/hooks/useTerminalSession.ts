@@ -19,12 +19,17 @@ import {
     storeTheme,
 } from '@/components/layout/ThemeToggle/theme';
 import { lockScrollSync } from '@/components/layout/scrollSyncLock';
+import {
+    choosePageEffect,
+    getActivePageEffect,
+} from '@/components/animations/PageEffects/pageEffect';
 import { defaultTerminalColumns } from '@/components/layout/MiniTerminal/contents';
 
 /**
  * The running terminal: the transcript of entries, the command history, and
  * `run`, which executes a command line, records its output, and carries out
- * the effect it asks for (navigate, switch theme, clear the screen, close).
+ * the effect it asks for (navigate, switch theme or page effect, clear the
+ * screen, close).
  * Commands are pure, so each entry keeps a layout function rather than fixed
  * lines: it re-runs the command with the context it first ran in and the
  * current width, so the output re-fits when the window resizes. Effects only
@@ -61,6 +66,10 @@ export function useTerminalSession({
                 notifyThemeChange();
                 return;
             }
+            if (effect.type === 'pageEffect') {
+                choosePageEffect(effect.pageEffect);
+                return;
+            }
             if (effect.type === 'clear') {
                 setEntries([]);
                 return;
@@ -81,6 +90,10 @@ export function useTerminalSession({
             const context = {
                 articles,
                 theme: getResolvedTheme(),
+                pageEffect: getActivePageEffect(),
+                prefersReducedMotion: window.matchMedia(
+                    '(prefers-reduced-motion: reduce)'
+                ).matches,
                 history: trimmed === '' ? history : [...history, trimmed],
             };
             const result = runCommandLine(trimmed, {

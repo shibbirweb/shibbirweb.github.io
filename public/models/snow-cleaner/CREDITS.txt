@@ -1,0 +1,16 @@
+Snow cleaner 3D assets (all CC0 1.0 Universal, public domain)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+figure.glb
+  Character model "Character_15" from "Characters PSX" by Elbolilloduro
+  (https://elbolilloduro.itch.io/characters-psx), CC0.
+  Rigged to the Mesh2Motion human skeleton by the Mesh2Motion project
+  (https://github.com/Mesh2Motion/mesh2motion-app, file
+  static/assets/human/variations/psx-15.glb), CC0.
+
+walk.glb
+  "Walk" animation for the Mesh2Motion human skeleton, from the Mesh2Motion
+  project (static/assets/human/animations/walk.glb), CC0.
+
+The snow pusher, beanie, scarf and pose are built in code on top of these files
+(src/components/animations/Snowfall/cleanerFigure/).

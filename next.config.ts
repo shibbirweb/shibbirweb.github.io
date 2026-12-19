@@ -18,6 +18,48 @@ const isDev = process.env.NODE_ENV !== 'production';
 const buildTime =
     process.env.NEXT_PUBLIC_BUILD_TIME ?? new Date().toISOString();
 
+// Page effects (the winter snow) are fetched only when one comes on, so their
+// code must stay out of the service worker's precache too, or every install
+// would download it in the background. A build file is left out when any
+// module in it is an effect's own code or a library only effects use (the
+// three.js the snow cleaner is drawn with). Checked by module path, since the
+// files themselves are named by hash.
+const pageEffectModulePattern =
+    /[\\/]src[\\/]components[\\/]animations[\\/]Snowfall[\\/]|[\\/]node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?three[\\/]/;
+
+interface PrecacheAssetCheck {
+    asset: { name: string };
+    compilation: {
+        chunks: Iterable<{ files: Set<string> }>;
+        chunkGraph: {
+            getChunkModulesIterable: (
+                chunk: unknown
+            ) => Iterable<{ nameForCondition?: () => string | null }>;
+        };
+    };
+}
+
+/** Whether a build file holds page-effect code (see pageEffectModulePattern). */
+function holdsPageEffectCode({ asset, compilation }: PrecacheAssetCheck) {
+    for (const chunk of compilation.chunks) {
+        if (!chunk.files.has(asset.name)) {
+            continue;
+        }
+        for (const chunkModule of compilation.chunkGraph.getChunkModulesIterable(
+            chunk
+        )) {
+            if (
+                pageEffectModulePattern.test(
+                    chunkModule.nameForCondition?.() ?? ''
+                )
+            ) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 // next dev blocks its own scripts for any origin other than localhost, so a
 // page opened from another device on the network (a phone, say) never hydrates:
 // the theme toggle, menu and terminal all go dead. This allows this machine's
@@ -94,11 +136,16 @@ const withSerwist = withSerwistInit({
         }),
     ],
     // Every public/ file is precached (the default is '**/*') except
-    // public/diagrams/: those PNGs are hidden images only browser reading modes
-    // show (see src/lib/diagramImages.ts), so precaching them would make every
-    // install download pictures nobody sees. Public files join the precache
-    // after manifestTransforms run, so they cannot be filtered out there.
-    globPublicPatterns: ['*', '!(diagrams)/**/*'],
+    // public/diagrams/ and public/models/. The diagram PNGs are hidden images
+    // only browser reading modes show (see src/lib/diagramImages.ts), and the
+    // 3D models are the winter snow cleaner, fetched only on the rare visit when
+    // he comes out; precaching either would make every install download files
+    // nobody sees. Public files join the precache after manifestTransforms run,
+    // so they cannot be filtered out there.
+    globPublicPatterns: ['*', '!(diagrams|models)/**/*'],
+    // Page effect code is fetched only when an effect comes on (see
+    // holdsPageEffectCode).
+    exclude: [holdsPageEffectCode],
 });
 
 export default withSerwist(nextConfig);
