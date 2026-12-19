@@ -60,6 +60,12 @@ import {
     findCommand,
     terminalCommands,
 } from '@/components/layout/MiniTerminal/commands/registry';
+import {
+    noPageEffect,
+    pageEffectList,
+    pageEffectStartDelayMs,
+} from '@/components/animations/PageEffects/contents';
+import { snowCleanerModelUrls } from '@/components/animations/Snowfall/contents';
 
 // The page and section data files are hand-edited, so these checks catch the
 // slips a type checker cannot: duplicates, empty strings, non-https links, and
@@ -627,5 +633,47 @@ describe('MiniTerminal contents', () => {
         expectFilledText(promptLabel);
         expectFilledText(terminalFolderName);
         expect(terminalArticleCount).toBeGreaterThan(0);
+    });
+});
+
+describe('PageEffects contents', () => {
+    it('names and describes every effect once, never as none', () => {
+        expectUnique(pageEffectList.map((effect) => effect.name));
+        for (const effect of pageEffectList) {
+            expect(effect.name).toMatch(/^[a-z]+$/);
+            expect(effect.name).not.toBe(noPageEffect);
+            expectFilledText(effect.description);
+        }
+    });
+
+    it('gives every effect real months, and no month two effects', () => {
+        const months = pageEffectList.flatMap((effect) => [...effect.months]);
+
+        for (const month of months) {
+            expect(Number.isInteger(month)).toBe(true);
+            expect(month).toBeGreaterThanOrEqual(0);
+            expect(month).toBeLessThanOrEqual(11);
+        }
+        expectUnique(months.map(String));
+    });
+
+    it('holds effects back until the page has settled', () => {
+        expect(pageEffectStartDelayMs).toBeGreaterThanOrEqual(5000);
+    });
+});
+
+describe('Snowfall contents', () => {
+    it('points the snow cleaner at model files that ship, with their credits', () => {
+        for (const url of Object.values(snowCleanerModelUrls)) {
+            expect(url).toMatch(/^\/models\/snow-cleaner\/[a-z-]+\.glb$/);
+            expect(existsSync(join(process.cwd(), 'public', url)), url).toBe(
+                true
+            );
+        }
+        expect(
+            existsSync(
+                join(process.cwd(), 'public/models/snow-cleaner/CREDITS.txt')
+            )
+        ).toBe(true);
     });
 });

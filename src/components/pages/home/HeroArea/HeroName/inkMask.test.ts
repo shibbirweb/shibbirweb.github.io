@@ -4,6 +4,7 @@ import {
     drawInkMask,
     InkMask,
     isInkNear,
+    solidInkShape,
 } from '@/components/pages/home/HeroArea/HeroName/inkMask';
 
 function blankMask(width: number, height: number): InkMask {
@@ -117,5 +118,30 @@ describe('drawInkMask', () => {
         expect(mask?.height).toBe(height);
         expect(mask?.alpha[9 * width]).toBe(200);
         expect(mask?.alpha[0]).toBe(0);
+    });
+});
+
+describe('solidInkShape', () => {
+    it('is solid wherever the letter has ink, the same size as the mask', () => {
+        const shape = solidInkShape(stemMask());
+
+        expect(shape.width).toBe(10);
+        expect(shape.height).toBe(10);
+        expect(shape.solid).toHaveLength(100);
+        for (let y = 0; y < 10; y++) {
+            expect(shape.solid[y * 10 + 4]).toBe(1);
+            expect(shape.solid[y * 10 + 5]).toBe(1);
+            expect(shape.solid[y * 10 + 1]).toBe(0);
+        }
+    });
+
+    it('leaves pixels too faint to count as ink open, as the pointer does', () => {
+        const mask = blankMask(3, 1);
+        mask.alpha[0] = 96;
+        mask.alpha[1] = 97;
+        mask.alpha[2] = 40;
+
+        expect([...solidInkShape(mask).solid]).toEqual([0, 1, 0]);
+        expect(solidInkShape(stemMask()).solid[8 * 10 + 8]).toBe(0);
     });
 });
