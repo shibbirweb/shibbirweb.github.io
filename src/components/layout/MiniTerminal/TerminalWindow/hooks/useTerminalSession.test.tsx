@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTerminalSession } from '@/components/layout/MiniTerminal/TerminalWindow/hooks/useTerminalSession';
 import { isScrollSyncLocked } from '@/components/layout/scrollSyncLock';
 import type { TerminalEntry } from '@/components/layout/MiniTerminal/types';
+import { getActivePageEffect } from '@/components/animations/PageEffects/pageEffect';
 import { lineText, sampleArticles } from '@tests/helpers/terminal';
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
@@ -92,6 +93,44 @@ describe('useTerminalSession', () => {
 
         expect(document.documentElement.dataset.theme).toBe('dark');
         expect(window.localStorage.getItem('theme')).toBe('dark');
+    });
+
+    it('switches the page effect for this visit, without saving it', () => {
+        const { result } = renderSession();
+        const pageEffectChanges = vi.fn();
+        window.addEventListener('pageeffectchange', pageEffectChanges);
+        const storedItemCount = window.localStorage.length;
+
+        act(() => result.current.run('effect winter'));
+
+        expect(getActivePageEffect()).toBe('winter');
+        expect(pageEffectChanges).toHaveBeenCalledOnce();
+        expect(window.localStorage.length).toBe(storedItemCount);
+        window.removeEventListener('pageeffectchange', pageEffectChanges);
+
+        act(() => result.current.run('effect none'));
+
+        expect(getActivePageEffect()).toBe('none');
+    });
+
+    it('tells the effect command about reduced motion', () => {
+        const { result } = renderSession();
+        const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+            (query: string) =>
+                ({
+                    matches: query === '(prefers-reduced-motion: reduce)',
+                    media: query,
+                    addEventListener: () => {},
+                    removeEventListener: () => {},
+                }) as unknown as MediaQueryList
+        );
+
+        act(() => result.current.run('effect'));
+
+        expect(entryText(result.current.entries[1])).toContain(
+            'Current effect: none'
+        );
+        matchMedia.mockRestore();
     });
 
     it('clears the screen without recording an entry', () => {

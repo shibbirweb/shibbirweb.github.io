@@ -13,8 +13,8 @@ import {
     segmentsOfType,
 } from '@tests/helpers/terminal';
 
-const { articles, theme, columns, history } = commandContext();
-const context = { articles, theme, columns, history };
+// The registry supplies the command list itself, replacing this one.
+const context = commandContext();
 
 describe('terminal command registry', () => {
     it('gives every command a unique name and alias', () => {

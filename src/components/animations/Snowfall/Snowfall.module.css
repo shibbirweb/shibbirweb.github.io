@@ -1,0 +1,77 @@
+@reference "tailwindcss";
+
+/* Snow colours, read by the canvas loop. Snow is white in both themes, as it
+   is in life, falling or lying. On the pale light page, white needs help to
+   be seen: each falling flake casts a soft grey shadow just beneath it, lying
+   snow shades to a neutral grey toward its base, and the drifts on the ground
+   carry a soft outline along their top. On the dark page none of that is
+   needed. Snow settled on the hero name is bright white on top, shading where
+   it meets the letter, and casts a soft shadow on it, as a real snow cap
+   does. */
+.canvas {
+    --snowflake-fill: #ffffff;
+    --snowflake-edge: transparent;
+    --snowflake-shadow: color-mix(
+        in oklab,
+        var(--color-slate-500) 70%,
+        transparent
+    );
+    --snowpile-fill: #ffffff;
+    --snowpile-shade: color-mix(in oklab, var(--color-slate-300) 80%, #ffffff);
+    --snowpile-shadow: color-mix(
+        in oklab,
+        var(--color-slate-900) 35%,
+        transparent
+    );
+    --snowground-rim: color-mix(
+        in oklab,
+        var(--color-slate-400) 65%,
+        transparent
+    );
+
+    @apply pointer-events-none fixed inset-0 z-30 size-full opacity-0 motion-safe:transition-opacity motion-safe:duration-[1500ms] motion-safe:ease-out print:hidden;
+}
+
+.canvas[data-snowing='true'] {
+    @apply opacity-100;
+}
+
+/* The 3D snow cleaner's own small canvas, just under the snow canvas: the
+   heap his pusher shoves sits in front of its blade, and falling snow passes
+   in front of him, as it would. The loop sizes it and moves it with a
+   transform to wherever he is. */
+.figure {
+    @apply pointer-events-none fixed top-0 left-0 z-[29] print:hidden;
+}
+
+.figure[data-visible='false'] {
+    @apply hidden;
+}
+
+:global(html[data-theme='dark']) .canvas {
+    --snowflake-fill: #ffffff;
+    --snowflake-edge: transparent;
+    --snowflake-shadow: transparent;
+    --snowpile-shade: color-mix(
+        in oklab,
+        var(--color-sky-100) 55%,
+        var(--color-slate-300)
+    );
+    --snowpile-shadow: color-mix(in oklab, #000000 55%, transparent);
+    --snowground-rim: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+    :global(html:not([data-theme])) .canvas {
+        --snowflake-fill: #ffffff;
+        --snowflake-edge: transparent;
+        --snowflake-shadow: transparent;
+        --snowpile-shade: color-mix(
+            in oklab,
+            var(--color-sky-100) 55%,
+            var(--color-slate-300)
+        );
+        --snowpile-shadow: color-mix(in oklab, #000000 55%, transparent);
+        --snowground-rim: transparent;
+    }
+}

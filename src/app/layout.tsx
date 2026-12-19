@@ -26,6 +26,7 @@ import HashScroll from '@/components/layout/HashScroll';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import PageGradientBackground from '@/components/backgrounds/PageGradientBackground';
+import PageEffects from '@/components/animations/PageEffects';
 import { PageGradientProvider } from '@/components/backgrounds/PageGradientBackground/PageGradientProvider';
 import { getLatestArticles, hasArticles } from '@/lib/posts';
 import MiniTerminal from '@/components/layout/MiniTerminal';
@@ -171,6 +172,10 @@ export default function RootLayout({
                 </a>
                 <PageGradientProvider>
                     <PageGradientBackground />
+                    {/* Page effects (the winter snow): only decides whether one
+                        should show; an effect's code is fetched only when it
+                        comes on, after the page has settled. */}
+                    <PageEffects />
                     <HashScroll />
                     {/* Site chrome is hidden in print so pages (e.g. /resume)
                         save as a clean document. */}

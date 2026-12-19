@@ -7,10 +7,25 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 // Uncaught errors from a blocked third-party script are not our bug.
 const IGNORED_PAGE_ERRORS = [/hcaptcha/i, /giscus/i, /googletagmanager/i];
 
+/**
+ * The day every browser spec runs on, mid-July: the page reads the date in the
+ * browser (the season's page effect, the footer's GitHub activity), so without
+ * a fixed day a spec could behave differently depending on when CI runs. It is
+ * outside the winter months, so no snow falls unless a spec picks a winter day
+ * with `test.use({ today })`.
+ */
+export const defaultToday = new Date('2026-07-15T12:00:00');
+
+interface Options {
+    /** The day the browser's clock starts on (see `defaultToday`). */
+    today: Date;
+}
+
 interface Fixtures {
     blockThirdParties: void;
     emulateNoServiceWorker: void;
     failOnPageErrors: void;
+    pinToday: void;
 }
 
 /**
@@ -19,9 +34,21 @@ interface Fixtures {
  * send real analytics or messages; a spec that needs one mocks it with
  * page.route, which takes priority over this context-level block. It also fails
  * the test on any uncaught page error, so a feature that crashes in the
- * browser cannot pass silently.
+ * browser cannot pass silently, and starts the browser's clock on a fixed day
+ * (`today`), so the date the page reads never depends on when CI runs.
  */
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Options & Fixtures>({
+    today: [defaultToday, { option: true }],
+    // Starts the browser's clock on `today`. It then flows in real time, so
+    // timers and animations run as usual; a spec can still skip time ahead
+    // with page.clock.runFor.
+    pinToday: [
+        async ({ page, today }, use) => {
+            await page.clock.install({ time: today });
+            await use();
+        },
+        { auto: true },
+    ],
     blockThirdParties: [
         async ({ context }, use) => {
             await context.route(

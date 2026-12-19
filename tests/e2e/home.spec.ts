@@ -646,9 +646,9 @@ test.describe('hero animations', () => {
     test('stay still until 5 seconds after the page loads', async ({
         page,
     }) => {
-        // The fake clock flows in real time until runFor skips it ahead, so
-        // hydration still settles normally before the delay is fast-forwarded.
-        await page.clock.install();
+        // The fixtures' fake clock flows in real time until runFor skips it
+        // ahead, so hydration still settles normally before the delay is
+        // fast-forwarded.
         await page.goto('/');
         await waitForHydration(page);
 
@@ -668,7 +668,6 @@ test.describe('hero animations', () => {
     test('never move the letters by themselves, even after the delay', async ({
         page,
     }) => {
-        await page.clock.install();
         await page.goto('/');
         await waitForHydration(page);
         await page.clock.runFor(6_000);

@@ -5,15 +5,21 @@ import {
     githubActivityURL,
 } from '@/components/layout/Footer/SignatureDither/contents';
 import { toLocalIsoDate } from '@/components/layout/Footer/SignatureDither/githubActivity';
-import { expect, test, waitForHydration } from '@tests/e2e/fixtures';
+import {
+    defaultToday,
+    expect,
+    test,
+    waitForHydration,
+} from '@tests/e2e/fixtures';
 
 /**
- * A year of contributions ending today, the shape the proxy returns. The
+ * A year of contributions ending on the day the browser's clock is pinned to
+ * (see `defaultToday`), the shape the proxy returns. The
  * recent days get `recentLevel(index)` (index 0 is the oldest shown day), the
  * rest of the year is empty.
  */
 function yearOfContributions(recentLevel: (index: number) => number = () => 4) {
-    const today = new Date();
+    const today = defaultToday;
     const firstRecent = 365 - githubActivityDays;
     return {
         total: { lastYear: 365 },

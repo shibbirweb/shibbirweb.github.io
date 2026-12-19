@@ -1,0 +1,242 @@
+import type { Page } from '@playwright/test';
+import { expect, test, waitForHydration } from '@tests/e2e/fixtures';
+
+// The winter effect comes on by itself in December and January, 5 seconds
+// after the page loads, and the terminal's `effect` command switches it for
+// the rest of the visit (a refresh goes back to the calendar). A device that
+// asks for reduced motion never gets it. The fixtures start the browser's
+// clock on a fixed day (mid-July unless a test picks another with
+// `test.use({ today })`), so the result never depends on when CI runs.
+
+/** Mid-month in each month of the year, and whether it snows then. */
+const MONTHS = [
+    { name: 'January', today: new Date('2027-01-15T12:00:00'), snows: true },
+    { name: 'February', today: new Date('2026-02-15T12:00:00'), snows: false },
+    { name: 'March', today: new Date('2026-03-15T12:00:00'), snows: false },
+    { name: 'April', today: new Date('2026-04-15T12:00:00'), snows: false },
+    { name: 'May', today: new Date('2026-05-15T12:00:00'), snows: false },
+    { name: 'June', today: new Date('2026-06-15T12:00:00'), snows: false },
+    { name: 'July', today: new Date('2026-07-15T12:00:00'), snows: false },
+    { name: 'August', today: new Date('2026-08-15T12:00:00'), snows: false },
+    {
+        name: 'September',
+        today: new Date('2026-09-15T12:00:00'),
+        snows: false,
+    },
+    { name: 'October', today: new Date('2026-10-15T12:00:00'), snows: false },
+    {
+        name: 'November',
+        today: new Date('2026-11-15T12:00:00'),
+        snows: false,
+    },
+    { name: 'December', today: new Date('2026-12-15T12:00:00'), snows: true },
+];
+
+const DECEMBER = new Date('2026-12-15T12:00:00');
+const JULY = new Date('2026-07-15T12:00:00');
+
+// Past the 5 second hold after load that every page effect waits out.
+const SETTLE_MS = 6_000;
+
+// Text only the snow loop's lazy chunk contains (it reads its colours from
+// this custom property), used to tell whether its code was downloaded.
+const SNOW_CODE_MARKER = 'snowflake-fill';
+
+function snow(page: Page) {
+    return page.getByTestId('snowfall');
+}
+
+function prompt(page: Page) {
+    return page.getByRole('textbox', { name: 'Command' });
+}
+
+/**
+ * Opens the home page and waits until effects may start. The fixtures' clock
+ * flows in real time until runFor skips it ahead, so the page hydrates
+ * normally before the hold is fast-forwarded.
+ */
+async function openSettled(page: Page, path = '/') {
+    await page.goto(path);
+    await waitForHydration(page);
+    await page.clock.runFor(SETTLE_MS);
+}
+
+/** Records every script whose code holds the snow loop. */
+function recordSnowCode(page: Page): string[] {
+    const snowCode: string[] = [];
+    page.on('response', async (response) => {
+        if (response.request().resourceType() !== 'script') {
+            return;
+        }
+        const body = await response.text().catch(() => '');
+        if (body.includes(SNOW_CODE_MARKER)) {
+            snowCode.push(response.url());
+        }
+    });
+    return snowCode;
+}
+
+/** Records every request for the snow cleaner's 3D models. */
+function recordModelRequests(page: Page): string[] {
+    const modelRequests: string[] = [];
+    page.on('request', (request) => {
+        if (request.url().includes('/models/')) {
+            modelRequests.push(request.url());
+        }
+    });
+    return modelRequests;
+}
+
+async function runInTerminal(page: Page, commandLine: string) {
+    if (!(await prompt(page).isVisible())) {
+        await page.getByRole('button', { name: 'Open terminal' }).click();
+        await expect(prompt(page)).toBeFocused();
+    }
+    await prompt(page).fill(commandLine);
+    await prompt(page).press('Enter');
+}
+
+async function expectSnowing(page: Page) {
+    await expect(snow(page)).toHaveAttribute('data-snowing', 'true');
+}
+
+for (const month of MONTHS.filter((candidate) => candidate.snows)) {
+    test.describe(`in ${month.name}`, () => {
+        test.use({ today: month.today });
+
+        test('snows, once the page has settled, without catching clicks', async ({
+            page,
+        }) => {
+            const snowCode = recordSnowCode(page);
+            await page.goto('/');
+            await waitForHydration(page);
+
+            await expect(snow(page)).toHaveCount(0);
+            expect(snowCode).toEqual([]);
+
+            await page.clock.runFor(SETTLE_MS);
+
+            await expectSnowing(page);
+            await expect(snow(page)).toHaveAttribute('aria-hidden', 'true');
+            await expect(snow(page)).toHaveCSS('pointer-events', 'none');
+            await expect(page.getByTestId('snow-cleaner')).toHaveCSS(
+                'pointer-events',
+                'none'
+            );
+            expect(snowCode.length).toBeGreaterThan(0);
+        });
+    });
+}
+
+for (const month of MONTHS.filter((candidate) => !candidate.snows)) {
+    test.describe(`in ${month.name}`, () => {
+        test.use({ today: month.today });
+
+        test('does not snow, nor download any of it', async ({ page }) => {
+            const snowCode = recordSnowCode(page);
+            const modelRequests = recordModelRequests(page);
+            await openSettled(page);
+
+            // A terminal round trip gives the effect time to have come on
+            // had it been going to.
+            await runInTerminal(page, 'effect');
+            await expect(page.getByRole('log')).toContainText(
+                'Current effect: none'
+            );
+
+            await expect(snow(page)).toHaveCount(0);
+            expect(snowCode).toEqual([]);
+            expect(modelRequests).toEqual([]);
+        });
+    });
+}
+
+test.describe('the effect command, outside winter', () => {
+    test.use({ today: JULY });
+
+    test('brings the snow in on request, downloading it only then', async ({
+        page,
+    }) => {
+        const snowCode = recordSnowCode(page);
+        await openSettled(page);
+        expect(snowCode).toEqual([]);
+
+        await runInTerminal(page, 'effect winter');
+
+        await expect(page.getByRole('log')).toContainText(
+            'Effect set to winter'
+        );
+        await expectSnowing(page);
+        await expect.poll(() => snowCode.length).toBeGreaterThan(0);
+    });
+
+    test('keeps the choice across pages, and forgets it on refresh', async ({
+        page,
+    }) => {
+        await openSettled(page);
+        await runInTerminal(page, 'effect winter');
+        await expectSnowing(page);
+
+        await runInTerminal(page, 'goto uses');
+        await expect(page).toHaveURL(/\/uses\/?$/);
+        await expectSnowing(page);
+
+        await page.reload();
+        await waitForHydration(page);
+        await page.clock.runFor(SETTLE_MS);
+
+        await expect(snow(page)).toHaveCount(0);
+    });
+});
+
+test.describe('the effect command, in winter', () => {
+    test.use({ today: DECEMBER });
+
+    test('shows the current effect and the choices', async ({ page }) => {
+        await openSettled(page);
+
+        await runInTerminal(page, 'effect');
+
+        const log = page.getByRole('log');
+        await expect(log).toContainText('Current effect: winter');
+        await expect(log).toContainText('effect winter');
+        await expect(log).toContainText('effect none');
+    });
+
+    test('clears the snow away, until a refresh', async ({ page }) => {
+        await openSettled(page);
+        await expectSnowing(page);
+
+        await runInTerminal(page, 'effect none');
+
+        await expect(snow(page)).toHaveCount(0);
+
+        await page.reload();
+        await waitForHydration(page);
+        await page.clock.runFor(SETTLE_MS);
+
+        await expectSnowing(page);
+    });
+});
+
+test.describe('reduced motion, in winter', () => {
+    test.use({ today: DECEMBER });
+
+    test('never snows, even when asked for in the terminal', async ({
+        page,
+    }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const snowCode = recordSnowCode(page);
+        await openSettled(page);
+
+        await expect(snow(page)).toHaveCount(0);
+
+        await runInTerminal(page, 'effect winter');
+
+        await expect(page.getByRole('log')).toContainText(
+            'asks for reduced motion'
+        );
+        await expect(snow(page)).toHaveCount(0);
+        expect(snowCode).toEqual([]);
+    });
+});
