@@ -38,6 +38,11 @@ const JULY = new Date('2026-07-15T12:00:00');
 // Past the 5 second hold after load that every page effect waits out.
 const SETTLE_MS = 6_000;
 
+// Time allowed a test that simulates minutes of snowfall: the frames run
+// about three times faster than real time, so a few minutes of snow takes
+// most of one on a quick machine, and more on a busy CI runner.
+const SNOWFALL_TEST_TIMEOUT_MS = 180_000;
+
 // Text only the snow loop's lazy chunk contains (it reads its colours from
 // this custom property), used to tell whether its code was downloaded.
 const SNOW_CODE_MARKER = 'snowflake-fill';
@@ -288,8 +293,9 @@ test.describe('the snow cleaner, in winter', () => {
     test('comes to clear the foot of a page other than home, and new snow settles behind him', async ({
         page,
     }) => {
-        // Minutes of snowfall are simulated frame by frame.
-        test.slow();
+        // Minutes of snowfall are simulated frame by frame, at about three
+        // simulated seconds per real one, and slower on a busy CI runner.
+        test.setTimeout(SNOWFALL_TEST_TIMEOUT_MS);
         await openSettled(page, '/now');
 
         await test.step('he comes while the snow lying there is still thin', async () => {
@@ -418,8 +424,9 @@ test.describe('the snow on the name, in winter', () => {
     });
 
     test('gathers on the letters in caps', async ({ page }) => {
-        // Minutes of snowfall are simulated frame by frame.
-        test.slow();
+        // Minutes of snowfall are simulated frame by frame, at about three
+        // simulated seconds per real one, and slower on a busy CI runner.
+        test.setTimeout(SNOWFALL_TEST_TIMEOUT_MS);
         await openSettled(page);
 
         for (let snowfallMs = 0; snowfallMs < 240_000; snowfallMs += 5_000) {
