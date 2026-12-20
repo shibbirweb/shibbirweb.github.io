@@ -118,14 +118,18 @@ function bankSnow(
  * (such as the curve of an S) keeps none. `tiltSlope` (the tangent of the
  * letter's lean) lowers its downhill side, so a leaning letter's snow slides
  * that way. No snow slides across `barrier` (the boundary just left of that
- * column), if one is given.
+ * column), if one is given. `rimCohesion` (0 to 1) is how much of the snow
+ * just inside a rim the rim itself holds on to, as sticky snow does: with
+ * none, a rim keeps only `edgeHoldPx` and the snow slopes up from it like
+ * sand; with more, the cap stands up to its edge like a pillow.
  */
 export function settleSnowPile(
     pile: SnowPile,
     reposeStepPx: number,
     edgeHoldPx: number,
     tiltSlope: number,
-    barrier: number | null = null
+    barrier: number | null = null,
+    rimCohesion = 0
 ): SnowClump[] {
     const { surface, depth } = pile;
     const clumps: SnowClump[] = [];
@@ -150,7 +154,11 @@ export function settleSnowPile(
             const isOnSlope =
                 !hasInk(pile, uphill) ||
                 surface[column] - surface[uphill] > reposeStepPx;
-            const excessOverHold = depth[column] - (isOnSlope ? 0 : edgeHoldPx);
+            const rimHold = Math.max(
+                edgeHoldPx,
+                hasInk(pile, uphill) ? depth[uphill] * rimCohesion : 0
+            );
+            const excessOverHold = depth[column] - (isOnSlope ? 0 : rimHold);
 
             if (!hasInk(pile, neighbour)) {
                 if (excessOverHold > 0) {
@@ -183,6 +191,49 @@ export function settleSnowPile(
         }
     }
     return clumps;
+}
+
+/**
+ * One rounding step, as snow's own stickiness and weight round a cap off: a
+ * column of snow standing more than `curvaturePx` deeper than the average of
+ * its two neighbours shares the excess with them. Sand heaps into a cone with
+ * straight sides; snow, which holds together and slowly creeps under its own
+ * weight, lies as a rounded pillow, an even blanket on a broad top that domes
+ * over a narrow one. Only depth moves, so the snow keeps following the shape
+ * of the ink under it. No snow is shared over a step in the ink taller than
+ * `cliffPx` (a ledge below is a separate cap), and none is made or lost.
+ */
+export function roundSnowPile(
+    pile: SnowPile,
+    curvaturePx: number,
+    cliffPx: number
+): void {
+    const { surface, depth } = pile;
+    const joins = (column: number, neighbour: number) =>
+        hasInk(pile, neighbour) &&
+        Math.abs(surface[neighbour] - surface[column]) <= cliffPx;
+
+    for (let column = 1; column < surface.length - 1; column++) {
+        if (depth[column] <= 0) {
+            continue;
+        }
+        const left = column - 1;
+        const right = column + 1;
+        if (!joins(column, left) || !joins(column, right)) {
+            continue;
+        }
+        const excess =
+            depth[column] - (depth[left] + depth[right]) / 2 - curvaturePx;
+        if (excess <= 0) {
+            continue;
+        }
+        // Moving m out (half to each side) lowers the excess by 1.5 m; take
+        // half of what would close it, so the step relaxes rather than rings.
+        const moved = Math.min(depth[column], excess / 3);
+        depth[column] -= moved;
+        depth[left] += moved / 2;
+        depth[right] += moved / 2;
+    }
 }
 
 /**

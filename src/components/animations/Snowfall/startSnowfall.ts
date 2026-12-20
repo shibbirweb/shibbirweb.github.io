@@ -14,8 +14,11 @@ import {
     shedLandingGraceMs,
     maximumGroundDepthPx,
     pageHeightCheckMs,
+    snowCapCliffPx,
+    snowCapCurvaturePx,
     snowEdgeHoldPx,
     snowReposeStepPx,
+    snowRimCohesion,
     wallBounce,
 } from '@/components/animations/Snowfall/contents';
 import {
@@ -38,6 +41,7 @@ import {
     type SnowCleaner,
 } from '@/components/animations/Snowfall/snowCleaner';
 import {
+    GROUND_SNOW_OUTLINE,
     runBaseY,
     runTopY,
     snowRuns,
@@ -84,6 +88,7 @@ import {
 import {
     hasInk,
     pileArea,
+    roundSnowPile,
     settleSnowPile,
     shedSnowPile,
     snowTopY,
@@ -204,8 +209,11 @@ const GRAIN_ESCAPE_REACH = 2;
 const GRAIN_ESCAPE_RATE = 3;
 /** How long a grain escaping round the blade's ends takes to go (seconds). */
 const GRAIN_ESCAPE_SECONDS = 0.6;
-/** Columns either side averaged into the drawn top of the ground's drifts. */
-const GROUND_SMOOTHING_REACH = 6;
+/**
+ * Rounding steps a letter's snow takes each frame: enough that a freshly
+ * landed flake melts into the cap's curve within a second or so.
+ */
+const SNOW_ROUNDING_PASSES = 3;
 /** How many times a piece of snow pushed out of one letter is checked against the rest. */
 const MAXIMUM_COLLISION_PASSES = 3;
 /** Powder bursts wider than the clump it breaks from. */
@@ -601,10 +609,15 @@ export function startSnowfall(
                     pile,
                     snowReposeStepPx,
                     snowEdgeHoldPx,
-                    Math.tan(tracked.frame.rotationRadians)
+                    Math.tan(tracked.frame.rotationRadians),
+                    null,
+                    snowRimCohesion
                 ),
                 now
             );
+            for (let pass = 0; pass < SNOW_ROUNDING_PASSES; pass++) {
+                roundSnowPile(pile, snowCapCurvaturePx, snowCapCliffPx);
+            }
             const shedRate = shedRatePerSecond(
                 tracked.shake,
                 tracked.rotationDegrees
@@ -1059,10 +1072,10 @@ export function startSnowfall(
         }
         context.save();
         context.translate(0, groundScreenY);
-        for (const run of snowRuns(ground)) {
+        for (const run of snowRuns(ground, GROUND_SNOW_OUTLINE)) {
             const gradient = context.createLinearGradient(
                 0,
-                runTopY(ground, run, GROUND_SMOOTHING_REACH),
+                runTopY(ground, run, GROUND_SNOW_OUTLINE),
                 0,
                 runBaseY(ground, run)
             );
@@ -1071,7 +1084,7 @@ export function startSnowfall(
             gradient.addColorStop(1, colors.pileShade);
             context.fillStyle = gradient;
             context.beginPath();
-            traceSnowRun(context, ground, run, GROUND_SMOOTHING_REACH);
+            traceSnowRun(context, ground, run, GROUND_SNOW_OUTLINE);
             context.fill();
         }
         if (colors.groundRim !== 'transparent') {
@@ -1080,8 +1093,8 @@ export function startSnowfall(
             context.lineWidth = 1;
             context.lineJoin = 'round';
             context.beginPath();
-            for (const run of snowRuns(ground)) {
-                traceSnowRunTop(context, ground, run, GROUND_SMOOTHING_REACH);
+            for (const run of snowRuns(ground, GROUND_SNOW_OUTLINE)) {
+                traceSnowRunTop(context, ground, run, GROUND_SNOW_OUTLINE);
             }
             context.stroke();
         }
