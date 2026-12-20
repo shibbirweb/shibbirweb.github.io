@@ -38,6 +38,11 @@ const JULY = new Date('2026-07-15T12:00:00');
 // Past the 5 second hold after load that every page effect waits out.
 const SETTLE_MS = 6_000;
 
+// Time allowed a test that simulates minutes of snowfall: the frames run
+// about three times faster than real time, so a few minutes of snow takes
+// most of one on a quick machine, and more on a busy CI runner.
+const SNOWFALL_TEST_TIMEOUT_MS = 180_000;
+
 // Text only the snow loop's lazy chunk contains (it reads its colours from
 // this custom property), used to tell whether its code was downloaded.
 const SNOW_CODE_MARKER = 'snowflake-fill';
@@ -288,8 +293,9 @@ test.describe('the snow cleaner, in winter', () => {
     test('comes to clear the foot of a page other than home, and new snow settles behind him', async ({
         page,
     }) => {
-        // Minutes of snowfall are simulated frame by frame.
-        test.slow();
+        // Minutes of snowfall are simulated frame by frame, at about three
+        // simulated seconds per real one, and slower on a busy CI runner.
+        test.setTimeout(SNOWFALL_TEST_TIMEOUT_MS);
         await openSettled(page, '/now');
 
         await test.step('he comes while the snow lying there is still thin', async () => {
@@ -378,9 +384,49 @@ function snowOnEachLetter(page: Page) {
 test.describe('the snow on the name, in winter', () => {
     test.use({ today: DECEMBER });
 
+    test('draws the snow at the size of its own canvas, where a scrollbar takes room', async ({
+        page,
+    }) => {
+        // A scrollbar that takes room (as on Windows) leaves the canvas
+        // narrower than the window. Headless Chromium hides scrollbars, so
+        // the canvas is narrowed the same way here. Drawn at the window's
+        // width, the snow would be squeezed left, off the letters.
+        const scrollbarWidth = 17;
+        await page.goto('/');
+        await waitForHydration(page);
+        await page.addStyleTag({
+            content: `[data-testid="snowfall"] { width: calc(100% - ${scrollbarWidth}px) !important; }`,
+        });
+        await page.clock.runFor(SETTLE_MS);
+        await expectSnowing(page);
+
+        const readSizes = () =>
+            page.evaluate(() => {
+                const canvas = document.querySelector<HTMLCanvasElement>(
+                    '[data-testid="snowfall"]'
+                );
+                return {
+                    windowWidth: window.innerWidth,
+                    canvasWidth: canvas?.clientWidth ?? 0,
+                    drawingWidth: canvas?.width ?? 0,
+                    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                };
+            });
+
+        await expect
+            .poll(async () => {
+                const sizes = await readSizes();
+                return sizes.drawingWidth / sizes.pixelRatio;
+            })
+            .toBeCloseTo((await readSizes()).canvasWidth, 0);
+        const sizes = await readSizes();
+        expect(sizes.canvasWidth).toBe(sizes.windowWidth - scrollbarWidth);
+    });
+
     test('gathers on the letters in caps', async ({ page }) => {
-        // Minutes of snowfall are simulated frame by frame.
-        test.slow();
+        // Minutes of snowfall are simulated frame by frame, at about three
+        // simulated seconds per real one, and slower on a busy CI runner.
+        test.setTimeout(SNOWFALL_TEST_TIMEOUT_MS);
         await openSettled(page);
 
         for (let snowfallMs = 0; snowfallMs < 240_000; snowfallMs += 5_000) {

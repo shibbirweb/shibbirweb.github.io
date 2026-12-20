@@ -85,6 +85,7 @@ import {
     stepGrains,
     type SnowGrain,
 } from '@/components/animations/Snowfall/granularSnow';
+import { canvasDrawingSize } from '@/components/animations/Snowfall/canvasDrawingSize';
 import {
     hasInk,
     pileArea,
@@ -353,12 +354,16 @@ export function startSnowfall(
     let nextSurfaceId = 1;
 
     const resize = () => {
-        pixelRatio = Math.min(
-            window.devicePixelRatio || 1,
+        ({ width, height, pixelRatio } = canvasDrawingSize(
+            {
+                canvasWidth: canvas.clientWidth,
+                canvasHeight: canvas.clientHeight,
+                windowWidth: window.innerWidth,
+                windowHeight: window.innerHeight,
+                devicePixelRatio: window.devicePixelRatio,
+            },
             MAXIMUM_PIXEL_RATIO
-        );
-        width = window.innerWidth;
-        height = window.innerHeight;
+        ));
         canvas.width = Math.round(width * pixelRatio);
         canvas.height = Math.round(height * pixelRatio);
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -1553,6 +1558,13 @@ export function startSnowfall(
 
     resize();
     window.addEventListener('resize', resize);
+    // A scrollbar coming or going (the page growing past the window) changes
+    // the canvas's width without resizing the window.
+    const canvasSizeObserver =
+        typeof ResizeObserver === 'undefined'
+            ? null
+            : new ResizeObserver(resize);
+    canvasSizeObserver?.observe(canvas);
     document.addEventListener('visibilitychange', onVisibilityChange);
     if (!document.hidden) {
         play();
@@ -1568,6 +1580,7 @@ export function startSnowfall(
             cleanerFigure?.dispose();
             pause();
             window.removeEventListener('resize', resize);
+            canvasSizeObserver?.disconnect();
             document.removeEventListener(
                 'visibilitychange',
                 onVisibilityChange
