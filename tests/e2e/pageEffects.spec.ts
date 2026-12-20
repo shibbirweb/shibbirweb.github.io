@@ -378,6 +378,45 @@ function snowOnEachLetter(page: Page) {
 test.describe('the snow on the name, in winter', () => {
     test.use({ today: DECEMBER });
 
+    test('draws the snow at the size of its own canvas, where a scrollbar takes room', async ({
+        page,
+    }) => {
+        // A scrollbar that takes room (as on Windows) leaves the canvas
+        // narrower than the window. Headless Chromium hides scrollbars, so
+        // the canvas is narrowed the same way here. Drawn at the window's
+        // width, the snow would be squeezed left, off the letters.
+        const scrollbarWidth = 17;
+        await page.goto('/');
+        await waitForHydration(page);
+        await page.addStyleTag({
+            content: `[data-testid="snowfall"] { width: calc(100% - ${scrollbarWidth}px) !important; }`,
+        });
+        await page.clock.runFor(SETTLE_MS);
+        await expectSnowing(page);
+
+        const readSizes = () =>
+            page.evaluate(() => {
+                const canvas = document.querySelector<HTMLCanvasElement>(
+                    '[data-testid="snowfall"]'
+                );
+                return {
+                    windowWidth: window.innerWidth,
+                    canvasWidth: canvas?.clientWidth ?? 0,
+                    drawingWidth: canvas?.width ?? 0,
+                    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                };
+            });
+
+        await expect
+            .poll(async () => {
+                const sizes = await readSizes();
+                return sizes.drawingWidth / sizes.pixelRatio;
+            })
+            .toBeCloseTo((await readSizes()).canvasWidth, 0);
+        const sizes = await readSizes();
+        expect(sizes.canvasWidth).toBe(sizes.windowWidth - scrollbarWidth);
+    });
+
     test('gathers on the letters in caps', async ({ page }) => {
         // Minutes of snowfall are simulated frame by frame.
         test.slow();
