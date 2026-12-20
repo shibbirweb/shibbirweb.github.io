@@ -1,6 +1,9 @@
 import {
     cleanerBladeHeightMetres,
     cleanerBladeReachMetres,
+    cleanerCallAverageDepthPx,
+    cleanerCallVisibleDepthPx,
+    cleanerCallWatchMs,
     cleanerEffortEasing,
     cleanerHeavySlowdown,
     cleanerStrokeSurge,
@@ -160,4 +163,42 @@ export function advanceSnowCleaner(
 /** Whether he has walked wholly off the far edge, and his round is over. */
 export function isCleanerGone(cleaner: SnowCleaner): boolean {
     return cleaner.heading * (cleanerX(cleaner) - cleaner.finishX) > 0;
+}
+
+/**
+ * Whether the snow on the ground, `averageDepthPx` deep on average, calls him
+ * out: deep enough that he comes at once, or plain to see and watched for
+ * `watchedMs` (how long the foot of the page has been in view without a
+ * break) long enough, so snow lying at the foot of any page brings him while
+ * someone is looking at it, however long the page.
+ */
+export function isGroundSnowDue(
+    averageDepthPx: number,
+    watchedMs: number
+): boolean {
+    if (averageDepthPx >= cleanerCallAverageDepthPx) {
+        return true;
+    }
+    return (
+        averageDepthPx >= cleanerCallVisibleDepthPx &&
+        watchedMs >= cleanerCallWatchMs
+    );
+}
+
+/**
+ * Whether page x lies in the stretch just ahead of his blade (at `bladeX`)
+ * that has been woken into grains but not reached yet: from the blade up to
+ * `wakeColumn`, the next column to wake. Snow landing there joins the heap he
+ * is about to push. Snow landing behind the blade, on ground he has already
+ * cleared, is not in it, and settles there as usual.
+ */
+export function isWokenAheadOfBlade(
+    x: number,
+    bladeX: number,
+    wakeColumn: number,
+    heading: CleanerHeading
+): boolean {
+    const ahead = heading * (x - bladeX);
+    const wokenReach = heading * (wakeColumn - bladeX);
+    return ahead > 0 && ahead < wokenReach;
 }
