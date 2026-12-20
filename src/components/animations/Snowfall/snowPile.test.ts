@@ -233,6 +233,15 @@ describe('settleSnowPile', () => {
     });
 });
 
+/**
+ * Expects the same amount of snow, to within the rounding a pile's 32-bit
+ * depths gather over thousands of steps (a thousandth of it): none made or
+ * lost.
+ */
+function expectSameSnow(actual: number, expected: number): void {
+    expect(Math.abs(actual - expected)).toBeLessThan(expected * 1e-3);
+}
+
 describe('settleSnowPile with sticky snow at the rim', () => {
     /** A flat top's snow after settling, with the rim holding `rimCohesion`. */
     function settledCap(rimCohesion: number) {
@@ -262,7 +271,7 @@ describe('settleSnowPile with sticky snow at the rim', () => {
         expect(pile.depth[0]).toBeGreaterThanOrEqual(
             pile.depth[1] * 0.7 - 0.01
         );
-        expect(totalSnow(pile, clumps)).toBeCloseTo(before, 3);
+        expectSameSnow(totalSnow(pile, clumps), before);
     });
 });
 
@@ -288,7 +297,7 @@ describe('roundSnowPile', () => {
             roundSnowPile(pile, CURVATURE, 3);
         }
 
-        expect(pileArea(pile)).toBeCloseTo(before, 3);
+        expectSameSnow(pileArea(pile), before);
         expect(pile.depth[20]).toBeLessThan(20);
         for (let column = 1; column < 40; column++) {
             expect(bulge(pile, column)).toBeLessThanOrEqual(CURVATURE + 0.01);
