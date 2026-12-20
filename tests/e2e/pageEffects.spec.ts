@@ -240,3 +240,94 @@ test.describe('reduced motion, in winter', () => {
         expect(snowCode).toEqual([]);
     });
 });
+
+/** Scrolls to the foot of the page, where the ground snow lies. */
+async function toFootOfPage(page: Page) {
+    await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+}
+
+function snowCleaner(page: Page) {
+    return page.getByTestId('snow-cleaner');
+}
+
+/**
+ * The average depth (CSS px) of the snow drawn along the foot of the screen
+ * in the strip `stripWidth` wide at the right edge, read from the snow canvas.
+ */
+function rightEdgeSnowDepth(page: Page, stripWidth: number) {
+    return page.evaluate((stripWidth) => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="snowfall"]'
+        );
+        const context = canvas?.getContext('2d');
+        if (!canvas || !context) {
+            return 0;
+        }
+        const rows = 60;
+        const pixels = context.getImageData(
+            canvas.width - stripWidth,
+            canvas.height - rows,
+            stripWidth,
+            rows
+        ).data;
+        let snowPixels = 0;
+        for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+            if (pixels[alpha] > 128) {
+                snowPixels++;
+            }
+        }
+        return snowPixels / stripWidth;
+    }, stripWidth);
+}
+
+test.describe('the snow cleaner, in winter', () => {
+    test.use({ today: DECEMBER });
+
+    test('comes to clear the foot of a page other than home, and new snow settles behind him', async ({
+        page,
+    }) => {
+        // Minutes of snowfall are simulated frame by frame.
+        test.slow();
+        await openSettled(page, '/now');
+
+        await test.step('he comes while the snow lying there is still thin', async () => {
+            // Thin snow brings him once the foot of the page has been in
+            // view a few seconds; on this page that is near 70 seconds of
+            // snowfall, well before it could pile to the depth that calls
+            // him at once.
+            let snowfallMs = 0;
+            while (
+                (await snowCleaner(page).getAttribute('data-visible')) !==
+                    'true' &&
+                snowfallMs < 120_000
+            ) {
+                await toFootOfPage(page);
+                await page.clock.runFor(5_000);
+                snowfallMs += 5_000;
+            }
+            await expect(snowCleaner(page)).toHaveAttribute(
+                'data-visible',
+                'true'
+            );
+        });
+
+        await test.step('snow falling on the ground he has cleared stays there', async () => {
+            // He comes in from the right on his first round. Once he and his
+            // heap are clear of the right edge, the snow there builds up
+            // again while he is still walking.
+            const stripWidth = 200;
+            await page.clock.runFor(16_000);
+            const before = await rightEdgeSnowDepth(page, stripWidth);
+            await page.clock.runFor(40_000);
+            await expect(snowCleaner(page)).toHaveAttribute(
+                'data-visible',
+                'true'
+            );
+            const after = await rightEdgeSnowDepth(page, stripWidth);
+
+            expect(after - before).toBeGreaterThan(1);
+        });
+    });
+});
