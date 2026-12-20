@@ -331,3 +331,78 @@ test.describe('the snow cleaner, in winter', () => {
         });
     });
 });
+
+/**
+ * How much snow (CSS px squared, read from the snow canvas) lies on each
+ * letter of the hero name: the opaque snow drawn over the letter's box and
+ * the air just above it, where its cap stands.
+ */
+function snowOnEachLetter(page: Page) {
+    return page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="snowfall"]'
+        );
+        const context = canvas?.getContext('2d');
+        if (!canvas || !context) {
+            return [];
+        }
+        const pixelRatio = canvas.width / window.innerWidth;
+        const capRoom = 24;
+        const letters = document.querySelectorAll<HTMLElement>(
+            '#hero [data-letter]'
+        );
+        return Array.from(letters, (letter) => {
+            const box = letter.getBoundingClientRect();
+            const left = Math.max(0, Math.floor(box.left * pixelRatio));
+            const top = Math.max(
+                0,
+                Math.floor((box.top - capRoom) * pixelRatio)
+            );
+            const width = Math.ceil(box.width * pixelRatio);
+            const height = Math.ceil((box.height + capRoom) * pixelRatio);
+            const pixels = context.getImageData(left, top, width, height).data;
+            let snowPixels = 0;
+            for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+                if (pixels[alpha] > 200) {
+                    snowPixels++;
+                }
+            }
+            return {
+                widthPx: box.width,
+                snowArea: snowPixels / (pixelRatio * pixelRatio),
+            };
+        });
+    });
+}
+
+test.describe('the snow on the name, in winter', () => {
+    test.use({ today: DECEMBER });
+
+    test('gathers on the letters in caps', async ({ page }) => {
+        // Minutes of snowfall are simulated frame by frame.
+        test.slow();
+        await openSettled(page);
+
+        for (let snowfallMs = 0; snowfallMs < 240_000; snowfallMs += 5_000) {
+            await page.clock.runFor(5_000);
+        }
+
+        const letters = await snowOnEachLetter(page);
+        expect(letters.length).toBeGreaterThan(0);
+        // Snow settles on most letters, rather than all sliding off them.
+        const cappedLetters = letters.filter((letter) => letter.snowArea >= 10);
+        expect(cappedLetters.length).toBeGreaterThanOrEqual(
+            Math.ceil(letters.length / 2)
+        );
+        // And lies there in a layer, not as a few stray flakes.
+        const nameWidth = letters.reduce(
+            (total, letter) => total + letter.widthPx,
+            0
+        );
+        const snowArea = letters.reduce(
+            (total, letter) => total + letter.snowArea,
+            0
+        );
+        expect(snowArea).toBeGreaterThan(nameWidth * 0.5);
+    });
+});

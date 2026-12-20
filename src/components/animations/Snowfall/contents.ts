@@ -64,12 +64,34 @@ export const maximumLooseClumpCount = 500;
 
 /**
  * How steep a pile of snow can stand: the most a 1px column of snow may rise
- * above its neighbour before snow slides down onto it.
+ * above its neighbour before snow slides down onto it. Snow's grains stick
+ * together, so it stands steeper than dry sand's 1 (45 degrees): about 58.
  */
-export const snowReposeStepPx = 1;
+export const snowReposeStepPx = 1.6;
 
 /** How much snow clings at the edge of a letter before the rest spills over. */
 export const snowEdgeHoldPx = 2;
+
+/**
+ * How much of the snow just inside a letter's rim the rim holds on to (0 to
+ * 1): snow sticks to itself, so a cap stands up to the very edge, like a
+ * pillow, rather than sloping down to it like a sand heap.
+ */
+export const snowRimCohesion = 0.7;
+
+/**
+ * How round a cap of snow lies: the most a 1px column of it may stand deeper
+ * than the average of its neighbours (CSS px). Lower is rounder; it is what
+ * turns a pointed heap into a dome over a narrow top and an even blanket over
+ * a broad one.
+ */
+export const snowCapCurvaturePx = 0.03;
+
+/**
+ * A step in a letter's ink taller than this (CSS px) parts its snow into
+ * separate caps, which are not rounded into each other.
+ */
+export const snowCapCliffPx = 3;
 
 /** The deepest a pile may grow, as a share of the letter's box height. */
 export const maximumPileDepthRatio = 0.14;
@@ -77,10 +99,11 @@ export const maximumPileDepthRatio = 0.14;
 /**
  * The mound a landing flake leaves: its half-width and its peak height, as
  * multiples of the flake's radius (generous, so the name whitens within a
- * minute or two rather than an hour), never smaller than the floors.
+ * minute or two rather than an hour), never smaller than the floors. Wide and
+ * low, so each flake adds a dusting to the layer rather than a bump on it.
  */
-export const landedMoundSpreadRatio = 3.4;
-export const landedMoundHeightRatio = 1.3;
+export const landedMoundSpreadRatio = 6;
+export const landedMoundHeightRatio = 0.75;
 export const minimumMoundHalfWidthPx = 3;
 export const minimumMoundHeightPx = 1.2;
 

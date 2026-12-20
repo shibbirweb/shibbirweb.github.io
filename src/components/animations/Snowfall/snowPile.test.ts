@@ -5,6 +5,7 @@ import {
     depositSnow,
     hasInk,
     pileArea,
+    roundSnowPile,
     settleSnowPile,
     shedSnowPile,
     snowTopY,
@@ -229,6 +230,121 @@ describe('settleSnowPile', () => {
         }
         expect(pile.depth[3]).toBeGreaterThan(0);
         expect(pileArea(pile)).toBeCloseTo(10, 4);
+    });
+});
+
+/**
+ * Expects the same amount of snow, to within the rounding a pile's 32-bit
+ * depths gather over thousands of steps (a thousandth of it): none made or
+ * lost.
+ */
+function expectSameSnow(actual: number, expected: number): void {
+    expect(Math.abs(actual - expected)).toBeLessThan(expected * 1e-3);
+}
+
+describe('settleSnowPile with sticky snow at the rim', () => {
+    /** A flat top's snow after settling, with the rim holding `rimCohesion`. */
+    function settledCap(rimCohesion: number) {
+        const pile = flatPile(20);
+        pile.depth.fill(8);
+        const before = totalSnow(pile, []);
+        const clumps: SnowClump[] = [];
+        for (let step = 0; step < 2000; step++) {
+            clumps.push(...settleSnowPile(pile, 1.6, 2, 0, null, rimCohesion));
+        }
+        return { pile, before, clumps };
+    }
+
+    it('stands a cap up to its rim like a pillow, where loose snow slopes down to it', () => {
+        const sandy = settledCap(0);
+        const sticky = settledCap(0.7);
+
+        expect(sandy.pile.depth[0]).toBeCloseTo(2, 1);
+        expect(sticky.pile.depth[0]).toBeGreaterThan(sandy.pile.depth[0] + 1);
+        expect(sticky.pile.depth[19]).toBeGreaterThan(sandy.pile.depth[19] + 1);
+        expect(pileArea(sticky.pile)).toBeGreaterThan(pileArea(sandy.pile));
+    });
+
+    it('holds at the rim a share of the snow just inside it, losing none', () => {
+        const { pile, before, clumps } = settledCap(0.7);
+
+        expect(pile.depth[0]).toBeGreaterThanOrEqual(
+            pile.depth[1] * 0.7 - 0.01
+        );
+        expectSameSnow(totalSnow(pile, clumps), before);
+    });
+});
+
+describe('roundSnowPile', () => {
+    const CURVATURE = 0.05;
+
+    /** How far a column stands above the average of its neighbours. */
+    function bulge(pile: SnowPile, column: number): number {
+        return (
+            pile.depth[column] -
+            (pile.depth[column - 1] + pile.depth[column + 1]) / 2
+        );
+    }
+
+    it('rounds a pointed heap into a dome, losing no snow', () => {
+        const pile = flatPile(41);
+        for (let column = 0; column < 41; column++) {
+            pile.depth[column] = 20 - Math.abs(column - 20);
+        }
+        const before = pileArea(pile);
+
+        for (let pass = 0; pass < 20000; pass++) {
+            roundSnowPile(pile, CURVATURE, 3);
+        }
+
+        expectSameSnow(pileArea(pile), before);
+        expect(pile.depth[20]).toBeLessThan(20);
+        for (let column = 1; column < 40; column++) {
+            expect(bulge(pile, column)).toBeLessThanOrEqual(CURVATURE + 0.01);
+        }
+        // Still highest in the middle, falling away to either side.
+        expect(pile.depth[20]).toBeGreaterThan(pile.depth[10]);
+        expect(pile.depth[10]).toBeGreaterThan(pile.depth[2]);
+    });
+
+    it('leaves an even layer alone', () => {
+        const pile = flatPile(30);
+        pile.depth.fill(3);
+
+        roundSnowPile(pile, CURVATURE, 3);
+
+        expect(Array.from(pile.depth)).toEqual(new Array(30).fill(3));
+    });
+
+    it('follows the curve of the ink under it, moving only depth', () => {
+        // An arch: the ink rises to its crest and falls away again.
+        const surfaceTops = Array.from(
+            { length: 21 },
+            (_, column) => 30 + ((column - 10) * (column - 10)) / 50
+        );
+        const pile = pileOn(surfaceTops);
+        pile.depth.fill(4);
+
+        roundSnowPile(pile, CURVATURE, 3);
+
+        expect(Array.from(pile.depth)).toEqual(new Array(21).fill(4));
+    });
+
+    it('does not round a cap into the snow on a ledge below it', () => {
+        // Columns 0 to 4 are the high top; 5 to 9 a ledge 20px lower.
+        const pile = pileOn([10, 10, 10, 10, 10, 30, 30, 30, 30, 30]);
+        pile.depth.fill(0);
+        pile.depth[4] = 8;
+        pile.depth[3] = 8;
+
+        for (let pass = 0; pass < 100; pass++) {
+            roundSnowPile(pile, CURVATURE, 3);
+        }
+
+        for (let column = 5; column < 10; column++) {
+            expect(pile.depth[column]).toBe(0);
+        }
+        expect(pileArea(pile)).toBeCloseTo(16, 4);
     });
 });
 
