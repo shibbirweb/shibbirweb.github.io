@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
     cleanerBladeHeightMetres,
+    cleanerCallAverageDepthPx,
+    cleanerCallVisibleDepthPx,
+    cleanerCallWatchMs,
     cleanerFigureHeightMetres,
     cleanerHeightRatio,
     cleanerStrokeSurge,
@@ -17,6 +20,8 @@ import {
     cleanerX,
     createSnowCleaner,
     isCleanerGone,
+    isGroundSnowDue,
+    isWokenAheadOfBlade,
     strokePace,
     type CleanerHeading,
     type SnowCleaner,
@@ -190,6 +195,55 @@ describe('cleaner scale', () => {
         );
         expect(cleanerBladeHeightPx(large)).toBeGreaterThan(
             cleanerBladeHeightPx(small)
+        );
+    });
+});
+
+describe('isGroundSnowDue', () => {
+    it('calls him at once when the snow lies deep', () => {
+        expect(isGroundSnowDue(cleanerCallAverageDepthPx, 0)).toBe(true);
+    });
+
+    it('calls him for thinner snow once the foot of the page has been watched a while', () => {
+        expect(
+            isGroundSnowDue(cleanerCallVisibleDepthPx, cleanerCallWatchMs - 1)
+        ).toBe(false);
+        expect(
+            isGroundSnowDue(cleanerCallVisibleDepthPx, cleanerCallWatchMs)
+        ).toBe(true);
+    });
+
+    it('leaves snow too thin to see, however long it is watched', () => {
+        expect(
+            isGroundSnowDue(cleanerCallVisibleDepthPx - 0.1, 10 * 60 * 1000)
+        ).toBe(false);
+    });
+});
+
+describe('isWokenAheadOfBlade', () => {
+    // Heading left, his blade at x 600 and the next column to wake at 500:
+    // 500 to 600 is woken and ahead of him, right of 600 he has cleared.
+    it('holds the woken stretch between his blade and the next column to wake', () => {
+        expect(isWokenAheadOfBlade(550, 600, 500, -1)).toBe(true);
+        expect(isWokenAheadOfBlade(500, 600, 500, -1)).toBe(false);
+        expect(isWokenAheadOfBlade(450, 600, 500, -1)).toBe(false);
+    });
+
+    it('leaves out the ground behind his blade, which he has cleared', () => {
+        expect(isWokenAheadOfBlade(600, 600, 500, -1)).toBe(false);
+        expect(isWokenAheadOfBlade(900, 600, 500, -1)).toBe(false);
+    });
+
+    it('mirrors when he walks to the right', () => {
+        expect(isWokenAheadOfBlade(650, 600, 700, 1)).toBe(true);
+        expect(isWokenAheadOfBlade(300, 600, 700, 1)).toBe(false);
+        expect(isWokenAheadOfBlade(750, 600, 700, 1)).toBe(false);
+    });
+
+    it('reaches the far edge once the whole width has woken', () => {
+        expect(isWokenAheadOfBlade(0, 600, -1, -1)).toBe(true);
+        expect(isWokenAheadOfBlade(PAGE_WIDTH - 1, 600, PAGE_WIDTH, 1)).toBe(
+            true
         );
     });
 });

@@ -139,10 +139,20 @@ export const groundMoundSpreadRatio = 14;
 export const groundMoundHeightRatio = 1.4;
 
 /**
- * Ground snow this deep on average (CSS px) brings the snow cleaner out, when
- * the foot of the page is on screen to see him.
+ * Ground snow this deep on average (CSS px) brings the snow cleaner out at
+ * once, when the foot of the page is on screen to see him.
  */
 export const cleanerCallAverageDepthPx = 10;
+
+/**
+ * Thinner snow, at least this deep on average (CSS px) so it is plain to see,
+ * brings him out too once the foot of the page has been in view for
+ * `cleanerCallWatchMs` without a break. On a long page (an article) the snow
+ * reaches the ground late and thinner, so it may never pile to
+ * `cleanerCallAverageDepthPx` while someone is looking at it.
+ */
+export const cleanerCallVisibleDepthPx = 3;
+export const cleanerCallWatchMs = 6000;
 
 /** After he has cleared the ground, how long (ms) before he may come again. */
 export const cleanerRestMs = 120000;

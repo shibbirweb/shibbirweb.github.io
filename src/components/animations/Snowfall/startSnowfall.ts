@@ -1,6 +1,5 @@
 import type { CleanerFigure } from '@/components/animations/Snowfall/cleanerFigure';
 import {
-    cleanerCallAverageDepthPx,
     cleanerFullLoadShare,
     cleanerRestMs,
     shovelledSnowReachRatio,
@@ -33,6 +32,8 @@ import {
     cleanerX,
     createSnowCleaner,
     isCleanerGone,
+    isGroundSnowDue,
+    isWokenAheadOfBlade,
     type CleanerHeading,
     type SnowCleaner,
 } from '@/components/animations/Snowfall/snowCleaner';
@@ -321,13 +322,6 @@ export function startSnowfall(
      */
     let nextHeading: CleanerHeading = -1;
 
-    /**
-     * Whether page x lies in the stretch already woken into grains this round
-     * (from the edge he came in by up to `wakeColumn`).
-     */
-    const isWoken = (x: number) =>
-        cleaner !== null &&
-        (cleaner.heading === -1 ? x > wakeColumn : x < wakeColumn);
     /** Snow left over from the last stretch woken, less than a grain. */
     let wakeSpareArea = 0;
     let cleaner: SnowCleaner | null = null;
@@ -336,6 +330,11 @@ export function startSnowfall(
     let cleanerFigureState: 'idle' | 'loading' | 'ready' | 'unavailable' =
         figureCanvas ? 'idle' : 'unavailable';
     let cleanerRestUntilMs = 0;
+    /**
+     * How long (ms) the foot of the page has been in view without a break,
+     * so snow the visitor is looking at brings the cleaner out.
+     */
+    let groundWatchedMs = 0;
     let isStopped = false;
     let msSincePageHeightCheck = 0;
     /** The stirred air's vertical speed, in CSS px per second. */
@@ -1164,18 +1163,25 @@ export function startSnowfall(
     };
 
     /**
-     * Calls the snow cleaner out once the ground snow has piled up and the
-     * foot of the page is on screen to see him. His 3D figure (three.js and
+     * Calls the snow cleaner out once the ground snow has piled up, or lies
+     * plain to see and has been watched a while (see isGroundSnowDue), and
+     * the foot of the page is on screen to see him. His 3D figure (three.js and
      * its model files) is fetched only then, the first time; where it cannot
      * be shown he never comes, and the snow simply stays.
      */
-    const callCleanerIfDue = (now: number) => {
+    const callCleanerIfDue = (now: number, elapsedSeconds: number) => {
+        groundWatchedMs = isGroundOnScreen()
+            ? groundWatchedMs + elapsedSeconds * 1000
+            : 0;
         const isDue =
             cleaner === null &&
             figureCanvas !== null &&
             now >= cleanerRestUntilMs &&
             isGroundOnScreen() &&
-            pileArea(ground) / ground.depth.length >= cleanerCallAverageDepthPx;
+            isGroundSnowDue(
+                pileArea(ground) / ground.depth.length,
+                groundWatchedMs
+            );
         if (!isDue) {
             return;
         }
@@ -1285,7 +1291,7 @@ export function startSnowfall(
      * edge he goes in to rest.
      */
     const updateCleaner = (elapsedSeconds: number, now: number) => {
-        callCleanerIfDue(now);
+        callCleanerIfDue(now, elapsedSeconds);
         if (!cleaner) {
             return;
         }
@@ -1305,7 +1311,8 @@ export function startSnowfall(
         const { heading } = cleaner;
 
         // Wake the snow the blade is about to reach into grains, and sweep
-        // up any flakes still settling there.
+        // up any flakes still settling there. Flakes settling behind the
+        // blade, on ground he has already cleared, stay.
         const wakeAhead = cleaner.heightPx * WAKE_AHEAD_RATIO;
         const columns = ground.depth.length;
         while (
@@ -1326,7 +1333,9 @@ export function startSnowfall(
             wakeColumn += heading * GRAIN_COLUMN_WIDTH;
         }
         settlingFlakes = settlingFlakes.filter(
-            (flake) => flake.surfaceId !== null || !isWoken(flake.x)
+            (flake) =>
+                flake.surfaceId !== null ||
+                !isWokenAheadOfBlade(flake.x, bladeX, wakeColumn, heading)
         );
 
         // Snow heaped higher than the blade, close against it, escapes round
