@@ -42,29 +42,20 @@ export type DitherScene = {
     timeMs: number;
 };
 
-// The lamp's peak light on top of the ambient level: just short of solid
-// highlight, so the lit letters keep a trace of texture.
-export const LAMP_PEAK = 0.62;
-// Outside the letters, the lamp and ripples scatter a few ink dots, this much
-// of their strength, so the light seems to spill past the glyphs.
-export const SPILL_SHARE = 0.3;
-// Spilled dots fade out over this many cells from the canvas edge, so the
-// spill never ends on a hard straight line.
-export const SPILL_EDGE_CELLS = 10;
-
-function edgeFade(column: number, row: number, columns: number, rows: number) {
-    const nearest = Math.min(column, columns - 1 - column, row, rows - 1 - row);
-    return Math.min(1, nearest / SPILL_EDGE_CELLS);
-}
+// The share of dots the lamp turns to highlight at its centre: about half, so
+// the lit letters stay an open dither pattern and never fill in solid.
+const LAMP_DENSITY = 0.56;
 
 /**
  * Paints one frame of the dithered signature into `pixels` (RGBA, one pixel
  * per grid cell, as from ImageData). Each cell inside the letters samples the
  * ambient light (set mostly by the GitHub activity of the day under its
- * column) plus the lamp and ripples, scaled by how much of it the letters
- * cover (so the edges dither out softly), and is dithered to paper
- * (transparent, letting the solid wordmark beneath show), ink or highlight.
- * Cells outside the letters only ever take sparse ink dots from the spill.
+ * column) plus the ripples, scaled by how much of it the letters cover (so the
+ * edges dither out softly), and is dithered to paper (transparent, letting the
+ * solid wordmark beneath show), ink or highlight. The lamp then turns
+ * dots of that same pattern to highlight, the ones already inked first, so it
+ * brightens the dither instead of laying a second pattern over it.
+ * Cells outside the letters always stay transparent, however bright the light.
  */
 export function renderDitherPixels(
     pixels: Uint8ClampedArray,
@@ -93,19 +84,27 @@ export function renderDitherPixels(
         const lampDeltaY = row + 0.5 - lamp.y;
         for (let column = 0; column < columns; column++) {
             const index = row * columns + column;
+            const offset = index * 4;
             const covered = coverage[index];
+            if (covered === 0) {
+                pixels[offset + 3] = 0;
+                continue;
+            }
 
-            let light = 0;
+            const threshold =
+                thresholds[thresholdRow + (column % thresholdSize)];
+            let lampDot = false;
             if (lampLit) {
                 const lampDeltaX = column + 0.5 - lamp.x;
-                light +=
+                const lampLight =
                     lampFalloff(
                         lampDeltaX * lampDeltaX + lampDeltaY * lampDeltaY,
                         lamp.radius
-                    ) *
-                    lamp.strength *
-                    LAMP_PEAK;
+                    ) * lamp.strength;
+                lampDot = covered * lampLight * LAMP_DENSITY + threshold >= 1;
             }
+
+            let light = 0;
             for (const ripple of ripples) {
                 light += rippleLight(
                     Math.hypot(column + 0.5 - ripple.x, row + 0.5 - ripple.y),
@@ -115,34 +114,16 @@ export function renderDitherPixels(
                 );
             }
 
-            let level = 0;
-            if (covered > 0) {
-                level +=
-                    covered *
-                    (ambientLevel(
-                        column / lastColumn,
-                        down,
-                        timeMs,
-                        activity[column]
-                    ) +
-                        light);
-            }
-            if (covered < 1 && light > 0) {
-                level +=
-                    (1 - covered) *
-                    Math.min(
-                        0.49,
-                        light *
-                            SPILL_SHARE *
-                            edgeFade(column, row, columns, rows)
-                    );
-            }
-
-            const tone = ditherTone(
-                level,
-                thresholds[thresholdRow + (column % thresholdSize)]
-            );
-            const offset = index * 4;
+            const level =
+                covered *
+                (ambientLevel(
+                    column / lastColumn,
+                    down,
+                    timeMs,
+                    activity[column]
+                ) +
+                    light);
+            const tone = lampDot ? 2 : ditherTone(level, threshold);
             if (tone === 0) {
                 pixels[offset + 3] = 0;
                 continue;

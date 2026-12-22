@@ -26,9 +26,9 @@ import { easeToward } from '@/utils/easeToward';
 const THRESHOLD_SIZE = 8;
 // The lamp's reach, as a share of the signature's width, within bounds in CSS
 // pixels.
-const LAMP_RADIUS_SHARE = 0.14;
+const LAMP_RADIUS_SHARE = 0.2;
 const LAMP_RADIUS_MIN = 70;
-const LAMP_RADIUS_MAX = 200;
+const LAMP_RADIUS_MAX = 280;
 // The lamp glides after the pointer and swells and fades more slowly, so the
 // light trails the cursor calmly instead of snapping to it.
 const LAMP_POSITION_EASE_MS = 90;
@@ -67,9 +67,9 @@ type Grid = DitherGridLayout & {
  * arrives (from the 4-hour cache or the proxy, via watchGithubActivity) a
  * seeded decorative calendar shows, then fades onto the real one. A fine
  * pointer nearing `surface` (the signature's box)
- * lights a lamp that brightens the letters around it and spills sparse dots
- * past them, while a slow diagonal sweep drifts across the name; a click or
- * tap anywhere on `surface` sends out a ripple of light. The frame loop runs
+ * lights a lamp that brightens the dither dots of the letters around it, never
+ * the space between them, while a slow diagonal sweep drifts across the name; a click or tap
+ * anywhere on `surface` sends out a ripple of light. The frame loop runs
  * only while something is moving and stops once everything settles, so a
  * still footer costs nothing. Reduced motion keeps the lamp (moved straight to
  * the pointer) but drops the sweep's drift and the ripples. Redraws on resize

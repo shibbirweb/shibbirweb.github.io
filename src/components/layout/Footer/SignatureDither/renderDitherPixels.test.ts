@@ -107,20 +107,53 @@ describe('renderDitherPixels', () => {
         const { toneAt, highlight } = renderTones({ lamp: centredLamp });
 
         expect(highlight).toBeGreaterThan(0);
-        expect(toneAt[20 * COLUMNS + 30]).not.toBe(0);
         // Beyond the lamp's reach the letters keep their resting dither.
         expect(toneAt[20 * COLUMNS + 2]).not.toBe(2);
     });
 
-    it('spills only sparse ink past the letters, fading out at the edges', () => {
-        const { toneAt, ink, highlight } = renderTones({
-            coverage: new Float32Array(COLUMNS * ROWS),
-            lamp: centredLamp,
+    it('keeps the lit letters an open dither, never solid highlight', () => {
+        const { highlight } = renderTones({
+            // Wide enough that every cell sits near the lamp's centre.
+            lamp: { ...centredLamp, radius: 10_000 },
+        });
+        const highlightShare = highlight / (COLUMNS * ROWS);
+
+        expect(highlightShare).toBeGreaterThan(0.4);
+        expect(highlightShare).toBeLessThan(0.7);
+    });
+
+    it('brightens dots that are already inked before any bare ones', () => {
+        const resting = renderTones({});
+        const lit = renderTones({
+            lamp: { ...centredLamp, radius: 10_000, strength: 0.1 },
         });
 
-        expect(ink).toBeGreaterThan(0);
-        expect(highlight).toBe(0);
-        expect(toneAt.slice(0, COLUMNS).every((tone) => tone === 0)).toBe(true);
+        expect(lit.highlight).toBeGreaterThan(0);
+        lit.toneAt.forEach((tone, index) => {
+            if (tone === 2) {
+                expect(resting.toneAt[index]).toBe(1);
+            }
+        });
+    });
+
+    it('never lights the space outside the letters', () => {
+        // Letters on the left half only, with the light centred on their edge.
+        const coverage = Float32Array.from(
+            { length: COLUMNS * ROWS },
+            (_, i) => (i % COLUMNS < COLUMNS / 2 ? 1 : 0)
+        );
+        const { toneAt, highlight } = renderTones({
+            coverage,
+            lamp: centredLamp,
+            ripples: [{ x: 30, y: 20, radius: 10, width: 3, strength: 0.7 }],
+        });
+
+        expect(highlight).toBeGreaterThan(0);
+        expect(
+            toneAt.every(
+                (tone, index) => index % COLUMNS < COLUMNS / 2 || tone === 0
+            )
+        ).toBe(true);
     });
 
     it('lights the pixels a ripple ring passes over', () => {
