@@ -42,4 +42,14 @@ describe('HeroName', () => {
             screen.getByRole('heading', { level: 1 }).parentElement
         ).toHaveClass('bg-clip-text');
     });
+
+    it('hides the dither canvas from screen readers and leaves the name alone', () => {
+        const { container } = renderHeroName();
+
+        const canvas = container.querySelector('canvas');
+        expect(canvas?.closest('[aria-hidden="true"]')).not.toBeNull();
+        expect(
+            screen.getByRole('heading', { level: 1 }).querySelector('canvas')
+        ).toBeNull();
+    });
 });
