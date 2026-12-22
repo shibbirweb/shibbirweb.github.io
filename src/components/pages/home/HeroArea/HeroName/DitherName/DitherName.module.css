@@ -1,0 +1,24 @@
+@reference "tailwindcss";
+
+/* Lies over the name with a little room above, for ascenders taller than the
+   capitals the name's box is trimmed to. */
+.surface {
+    @apply pointer-events-none absolute inset-x-0 -inset-y-6 overflow-hidden;
+}
+
+/* The dots are the page's own colour, so the letters seem to thin out. */
+.canvas {
+    @apply block [image-rendering:pixelated];
+    --dither-ink: var(--background);
+}
+
+/* A pulled letter's own dots, inside the letter so they ride its transform.
+   Shown only while it has one: a positioned child in a resting letter would
+   break the shine's text clip in WebKit (see .letter in HeroName.module.css). */
+.letterCanvas {
+    @apply pointer-events-none absolute hidden [image-rendering:pixelated];
+}
+
+[style*='transform'] > .letterCanvas {
+    @apply block;
+}
