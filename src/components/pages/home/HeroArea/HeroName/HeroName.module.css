@@ -13,7 +13,7 @@
    in an opaque colour matching the shine's base tone, and rejoins the shine as
    soon as it settles (the hook removes its transform). */
 .stage {
-    @apply [container-type:inline-size] flex w-full flex-col items-center;
+    @apply [container-type:inline-size] relative flex w-full flex-col items-center;
 }
 
 /* Exactly as wide as the name, so the title can end where the name ends:
